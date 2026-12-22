@@ -7,13 +7,14 @@ Everything in this report comes from commands that were actually run. Numbers ar
 | Check | Command | Result |
 | --- | --- | --- |
 | Server tests (unit and real-database integration) | `npm run test:coverage --workspace server` | **137 passed, 0 failed, 0 skipped** in 12 suites |
-| Client tests (components and flows) | `npm run test:coverage --workspace client` | **59 passed, 0 failed, 0 skipped** in 11 files |
-| Production build | `npm run build` | **Succeeded** in 6.2 s, 2,191 modules |
+| Client tests (components and flows) | `npm run test:coverage --workspace client` | **208 passed, 0 failed, 0 skipped** in 18 files |
+| Production build | `npm run build` | **Succeeded** in 4.2 s, 1,799 modules |
 | Repeatability | Both suites run three times in a row | Identical results each time |
 | Real MongoDB (in memory) | part of the server suite | 75 integration tests passed |
 | MongoDB Atlas | guarded round trip with the real API code | 16 of 16 checks passed ([section 5](#5-mongodb-verification)) |
-| Fresh clone | built like Render and Vercel, and started by following the README | Passed ([section 6](#6-fresh-clone-checks)) |
-| Accessibility scan (axe-core) | scripted browser scan of 17 screens | **0 violations** after fixes ([section 7](#7-browser-level-checks)) |
+| Fresh clone | built like Render and Vercel; the first version also started by following the README | Passed ([section 6](#6-fresh-clone-checks)) |
+| Accessibility scan (axe-core) | scripted browser scan of 37 views, desktop and phone | **0 violations** ([section 7](#7-browser-level-checks)) |
+| Layout, keyboard, log-out and history | scripted browser checks on the production build | Passed, with two small findings listed in [section 7](#7-browser-level-checks) |
 
 ## 2. Environment
 
@@ -74,40 +75,49 @@ Coverage shows which lines ran, not whether the assertions are good. The suites 
 
 ## 4. Client tests
 
-Command: `npm run test:coverage --workspace client`. Duration about 10 seconds.
+Command: `npm run test:coverage --workspace client`. Duration about 16 seconds.
 
 ```text
-Test Files  11 passed (11)
-     Tests  59 passed (59)
+Test Files  18 passed (18)
+     Tests  208 passed (208)
 ```
 
 | File | Tests | What it covers |
 | --- | --- | --- |
-| `app/App.test.jsx` | 8 | Sign-in and registration validation messages; protected routes redirecting to sign-in; dashboard statistics and list rendering from API data; search and status filters sent to the API; a validated application form submission; API authentication errors shown to the user. |
-| `app/AppFlows.test.jsx` | 22 | Registration storing the session; the server's message for a duplicate email; session restore; a rejected token and a mid-use expiry both returning to sign-in; skip link and tab titles; the closed mobile menu hidden from keyboards and screen readers; the mobile header as a landmark; the not-found page; the sort button named after what it shows and does; the list keeping rows on screen while a search loads; stepping back a page after deleting its last row; error with retry, first-run empty state, and clear-filters on no match; creating, editing (saved with PATCH), client-side validation, save failures; one-step status change and its failure; a missing application. |
+| `app/App.test.jsx` | 9 | Sign-in and registration validation messages; protected routes redirecting to sign-in; dashboard figures and list rendered from API data; a failed statistics request showing no numbers and a retry; search and status filters sent to the API; a validated application form submission; API authentication errors shown to the user. |
+| `app/AppFlows.test.jsx` | 22 | Registration storing the session; the server's message for a duplicate email; session restore; a rejected token and a mid-use expiry both returning to sign-in; skip link and tab titles; the closed mobile menu hidden from keyboards and screen readers; the top bar as a landmark; the not-found page; the sort button; the list keeping rows on screen while a search loads; stepping back a page after deleting its last row; error with retry, first-run empty state, and clear-filters on no match; creating, editing (saved with PATCH), client-side validation, save failures; one-step status change and its failure; a missing application. |
+| `app/Navigation.test.jsx` | 41 | Logging out from the account menu, the side menu and the drawer, and staying out afterwards, also with Back and with a page restored from memory; returning to the requested page after sign-in; the logo, side menu and breadcrumbs; going back with filters, page and scroll position kept; the account menu with the keyboard; the mobile drawer; the actions on an application; filters kept in the address. |
 | `app/FormErrors.test.jsx` | 3 | For the sign-in, registration and application forms: required fields are marked, each error message is linked to its field and only while there is an error, and focus moves to the first field with an error. |
 | `app/FrontendFlows.test.jsx` | 4 | Details page and edit route; delete requiring confirmation; requesting the next page; logout returning to sign-in. |
-| `components/common/ConfirmDialog.test.jsx` | 5 | Announced as an alert dialog with focus on the safe choice; Escape cancels unless a delete is in progress; Tab and Shift+Tab stay inside; backdrop click cancels but a click inside does not; focus returns to the opener. |
+| `components/common/ConfirmDialog.test.jsx` | 6 | Announced as an alert dialog with focus on the safe choice; Escape cancels unless a delete is in progress; Tab and Shift+Tab stay inside; backdrop click cancels but a click inside does not; a failure is shown inside the dialog; focus returns to the opener. |
 | `components/common/ErrorBoundary.test.jsx` | 2 | A recovery message instead of a blank page when a component crashes; children render normally otherwise. |
+| `components/common/IconButton.test.jsx` | 3 | A button that cannot submit a form by accident, named by its label; a link when it leads somewhere; Escape hides the tooltip. |
 | `features/applications/applicationDate.test.js` | 6 | The stored calendar date is preserved in the edit form; a date is shown as the same calendar day in four time zones from Los Angeles to Auckland; a new application defaults to the local date. |
+| `features/applications/listFilters.test.js` | 11 | Reading and writing the filters in the address; unknown values are ignored; sorting a new field in its usual direction. |
+| `features/applications/StageTrack.test.jsx` | 2 | The current stage and those behind it are marked; nothing is marked for a rejected application. |
 | `features/dashboard/RecentApplications.test.jsx` | 3 | Rows link to their application and show role and status; the date is right in time zones behind UTC; an empty account is offered a first application. |
-| `features/dashboard/StatusChart.test.jsx` | 3 | Every status and count is available as text; the drawn chart is hidden from assistive technology and out of the Tab order; an account without applications gets an invitation instead of an empty ring. |
+| `features/dashboard/StatusPipeline.test.jsx` | 5 | Every status with its count and share as text; each row opens its applications; the bar is hidden from assistive technology and sized by the counts; the highlight follows keyboard focus; an invitation when there is nothing to draw. |
+| `features/dashboard/summary.test.js` | 7 | The key figures worked out from the counts; no share without applications; the sentence under the greeting. |
 | `hooks/useDocumentTitle.test.jsx` | 2 | The tab title is prefixed and follows changes; it falls back to the product name. |
 | `lib/api.test.js` | 1 | An expired session is cleared and an unauthorised event announced. |
-| **Total** | **59** | |
+| `lib/format.test.js` | 10 | "8 days ago" wording counts calendar days, also across a summer-time change; singular and plural. |
+| `styles/designSystem.test.js` | 71 | Raw colours, sizes and durations appear only in the token file; every variable is defined and used; only two breakpoints; contrast of the text pairs in use (4.5 to 1) and of borders, icons and focus rings (3 to 1). |
+| **Total** | **208** | |
+
+A test waits up to four seconds for a page to appear. With the library's default of one second, 7 of the 208 failed when two test runs competed for the processor, although nothing was wrong. With the longer wait all 208 passed under the same overload.
 
 ### Client coverage
 
 | Metric | Result |
 | --- | --- |
-| Statements | **88.42 %** (405 of 458) |
-| Branches | **79.69 %** (259 of 325) |
-| Functions | **80.79 %** (122 of 151) |
-| Lines | **94.38 %** (336 of 356) |
+| Statements | **96.96 %** (670 of 691) |
+| Branches | **91.63 %** (471 of 514) |
+| Functions | **94.49 %** (223 of 236) |
+| Lines | **98.4 %** (556 of 565) |
 
-Without a `client/.env` file the branch figure is 80 % (260 of 325), because the built-in default for the API address is then used and counts as one more covered branch.
+Without a `client/.env` file the branch figure is 91.82 % (472 of 514), because the built-in default for the API address is then used and counts as one more covered branch.
 
-The weakest files are `ApplicationTable.jsx` (75 % of statements) and `App.jsx` (77 %, lazy-loaded pages). How things look, including the chart, is checked in a real browser instead, because jsdom does not draw anything. `main.jsx` is excluded.
+The weakest files are `Pagination.jsx` (83 % of statements: no test presses **Previous**) and `StatusPipeline.jsx` (85 %: a highlight that only the mouse triggers). How things look is checked in a real browser instead, because jsdom does not draw anything. `main.jsx` is excluded.
 
 ## 5. MongoDB verification
 
@@ -169,31 +179,38 @@ On 2026-12-23 commit `ec24b82` was cloned to an empty folder, and the steps in t
 | `.env` files created from the examples, then both development servers | Started, with `"database": "connected"` |
 | Scripted walk-through in Chromium: protected page, register, add, reload, change status, search with and without a match, delete, log out | 9 of 9 checks passed, no errors in the browser console |
 
+### After the redesign
+
+On 2026-12-23 commit `d5a76a0` was cloned to an empty folder:
+
+| Step | Result |
+| --- | --- |
+| `npm ci` | Succeeded |
+| Server tests, client tests | 137 passed, 208 passed |
+| `npm run build` | Succeeded |
+| `npm audit --omit=dev` | No known vulnerabilities |
+| Vercel-style build (`npm install` and `npm run build` inside `client/` with `VITE_API_URL` set) from the committed files | Succeeded, and the API URL was compiled in |
+| Render-style install (`npm ci --omit=dev --workspace server`) from the committed files | Succeeded, with no React, Vite or Jest |
+
+The server code has not changed since the start-up checks above, so those were not repeated.
+
 ## 7. Browser-level checks
 
 The screenshots in [`screenshots/`](screenshots/) and the video in [`demo/`](demo/) were produced by scripted Chromium sessions driving the real front end against the real API and a real MongoDB server (an isolated demo stack: its own ports and its own database). They show the flows working. They are not an automated regression suite.
 
-Looking at those images found problems that no unit test had caught, all fixed: text that was too small, two competing "Add application" buttons, a status control that overflowed its card on phones, a success banner touching the link below it, and a status label that lost its colour on the details page.
+The redesigned interface was also checked with temporary browser scripts, which are not part of the repository, against the production build.
 
-### Accessibility scan
-
-Every screen was scanned in Chromium with [axe-core](https://github.com/dequelabs/axe-core) 4.14.1, using its rules for WCAG 2.0, 2.1 and 2.2 (levels A and AA) and its best-practice rules.
-
-**The first scan found problems on every screen: 25 rule violations in total.** All of them were fixed, and the final scan found none.
-
-| Found | Fix |
+| Check | Result |
 | --- | --- |
-| Many text colours were too light, some as low as 2.4:1 where 4.5:1 is needed. | Darker text colours. The most used one is now 5.1:1 on the page background and 5.5:1 on cards. |
-| The segments of the status chart had no text alternative, and the chart was an unnamed stop for the Tab key. | The drawing is hidden from assistive technology and skipped by Tab. The same numbers are in the list beside it, which now has a name. |
-| The sort button said "Descending" on screen but had a different name for screen readers and voice control. | Its name now starts with the visible text: "Descending, switch to ascending". |
-| On phones, the top bar was not part of any page landmark. | It is now a `<header>`. |
+| Accessibility scan with [axe-core](https://github.com/dequelabs/axe-core) 4.14.1 (WCAG 2.0, 2.1 and 2.2, levels A and AA, plus best practice) | 37 views on desktop and phone, **0 violations**. In four places it could not work out the contrast by itself: a button next to the open account menu, and the logo on three views. The same colours pass elsewhere, and a test of the design tokens checks them too. |
+| Layout at 15 widths from 320 to 1920 px, also with the longest texts the API accepts | Nothing sticks out sideways on 24 screens. |
+| Keyboard | Menu, dialog and drawer work with the keyboard alone. Focus is never hidden behind the top bar. Every stop shows a focus ring, **except** the calendar button inside the date field, which keeps the browser's own. |
+| Touch targets on a phone | Nothing under 24 px **except** company names in the list (19 px high). Each row also has a 44 px "View" button. |
+| Reduced motion | No animation or transition longer than 1 ms. |
+| Log-out and history | After logging out from the top bar, the side menu or the drawer, Back and Forward show no private page and ask the API for nothing. A page that the browser restores from memory closes at once. |
+| Going back | The list returns to the same scroll position, filters and page. |
 
-| Final scan (17 screens) | Result |
-| --- | --- |
-| Desktop: sign in, sign in with errors, register, dashboard, list, list without matches, add form, add form with errors, details, delete dialog, edit form, not found, empty dashboard, empty list | 0 violations |
-| Phone: dashboard, list, open menu | 0 violations |
-
-On three screens axe could not decide about contrast by itself, because the text sits on top of the chart or behind the dialog's grey layer. The chart's centre text was checked by calculation (5.5:1 and higher), and the texts behind the dialog are the same ones that pass on the other screens.
+The first scan of the original design had found 25 rule violations (low contrast, an unlabelled chart, a button name that did not match its text, content outside landmarks). They were fixed then, and the new design was scanned from the start.
 
 **A scan cannot find everything.** While checking the results by hand, a gap turned up that axe does not report: error messages were not linked to their fields, so a screen reader would have said "invalid" without the reason. That is fixed on all three forms and covered by tests. The browser's accessibility tree now reports, for example: name "Company name", required, invalid, description "Enter the company name."
 
@@ -212,8 +229,15 @@ This is still not a test with a real screen reader. See [section 9](#9-what-was-
 | Review | Duplicate-key errors on registration could surface as a generic server error. | Mapped to 409, with a concurrency test. |
 | Review | Behind Render's proxy all visitors would share one rate-limit bucket. | Configurable `TRUST_PROXY`, verified with a simulated header. |
 | Writing a missing test | **The dashboard showed application dates one day early for anyone in a time zone behind UTC** (for example 14 December instead of 15 December in Los Angeles). An earlier fix had covered the list and the details page but missed this one, and the existing date test could not notice, because it ran in the developer's own time zone. | The dashboard uses the same date function as the other pages. New tests run in time zones on both sides of UTC. |
-| Accessibility scan | Low contrast, an unlabelled chart, a mismatched button name, content outside landmarks. | See [section 7](#7-browser-level-checks). Tests added for the chart, the button and the landmark. |
+| Accessibility scan | Low contrast, an unlabelled chart, a mismatched button name, content outside landmarks. | Fixed in the first design, with tests. |
 | Manual check after the scan | Form errors were not linked to their fields. | `aria-describedby` on every field, with tests. |
+| Redesign review | Cancelling an edit led to the dashboard, and opening an application and going back lost the filters. | Both lead back to where the person was, with tests. |
+| Layout check | Buttons stuck out on the narrowest phones, the filter bar at one window width, and a very long name widened the edit page. | The rows and the text wrap. |
+| Accessibility scan | The account button's accessible name did not contain the name shown on it. | The name comes from the button's own text. |
+| Browser check | Going back from an application lost the scroll position of the list. | The position is remembered per history entry, with a test. |
+| Browser check with forced colours (Windows high contrast) | The logo's steps and the marker of the open page disappeared. | Drawn in a way that survives forced colours. |
+| Design token test | Control borders had 2.9 to 1 contrast where 3 to 1 is needed. | A darker border colour. |
+| Two test runs at once | Tests failed on a busy machine although nothing was wrong. | A longer wait, checked by overloading on purpose. |
 
 ## 9. What was not tested
 
@@ -223,6 +247,7 @@ This is still not a test with a real screen reader. See [section 9](#9-what-was-
 - **No test of the live, deployed system**, because it has not been deployed yet. Once it is, repeat the checks in the [setup guide](SETUP_GUIDE.md#step-5-test-the-deployed-app).
 - **Cold-start time and password-hashing time on the free hosting tier** have not been measured.
 - **Browsers other than Chromium** were not used.
+- **No real phone or tablet.** The small screens were Chromium's device emulation, and high contrast was emulated too.
 - The GitHub Actions workflow has not run yet, because the repository has not been pushed.
 
 ## 10. How to reproduce
