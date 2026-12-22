@@ -20,6 +20,10 @@ npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
 
+# Personal notes, and copies of the documents for sending
+docs/INTERVIEW_PREPARATION.md
+submission/
+
 # Editor and OS files
 .DS_Store
 .idea/
