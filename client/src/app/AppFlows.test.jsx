@@ -121,6 +121,15 @@ describe('layout and navigation', () => {
     expect(drawer).toHaveAttribute('aria-hidden', 'true');
   });
 
+  it('puts the mobile top bar in a header outside <main>, so it is a banner landmark and no content sits outside a landmark', async () => {
+    const { container } = render(<MemoryRouter initialEntries={['/dashboard']}><App /></MemoryRouter>);
+    await screen.findByRole('heading', { name: 'Welcome back' });
+    const topbar = container.querySelector('.mobile-topbar');
+    expect(topbar.tagName).toBe('HEADER');
+    expect(topbar.closest('main')).toBeNull();
+    expect(screen.getByRole('main')).toBeInTheDocument();
+  });
+
   it('answers unknown addresses with a page that leads back to the dashboard', () => {
     render(routesFor('/no/such/page'));
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
@@ -140,6 +149,18 @@ describe('application list behaviour', () => {
     expect(screen.getAllByRole('link', { name: 'Northstar Labs' }).length).toBeGreaterThan(0);
     await act(async () => { resolveSearch(page([application])); });
     expect(await screen.findByText('1 application found')).toBeInTheDocument();
+  });
+
+  it('names the sort-order button after the text it shows and says what pressing it will do', async () => {
+    api.get.mockResolvedValue(page([application]));
+    render(routesFor('/applications'));
+    await screen.findAllByRole('link', { name: 'Northstar Labs' });
+    const descending = screen.getByRole('button', { name: 'Descending, switch to ascending' });
+    expect(descending).toHaveTextContent('Descending');
+    fireEvent.click(descending);
+    const ascending = await screen.findByRole('button', { name: 'Ascending, switch to descending' });
+    expect(ascending).toHaveTextContent('Ascending');
+    await waitFor(() => expect(api.get).toHaveBeenLastCalledWith('/applications', expect.objectContaining({ params: expect.objectContaining({ order: 'asc' }) })));
   });
 
   it('goes back one page when the only row on the last page is deleted', async () => {

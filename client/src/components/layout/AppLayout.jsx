@@ -57,11 +57,11 @@ export default function AppLayout() {
     <div className="app-frame">
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <div className="desktop-sidebar">{sidebar}</div>
-      <div className="mobile-topbar">
+      <header className="mobile-topbar">
         <button type="button" className="icon-button mobile-menu-button" aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'} onClick={() => setMobileOpen((open) => !open)}>{mobileOpen ? <X size={20} /> : <Menu size={20} />}</button>
         <div className="mobile-brand"><span className="brand-mark"><BriefcaseBusiness size={17} /></span>InternTrack</div>
         <div className="avatar avatar-light">{initials(user?.name)}</div>
-      </div>
+      </header>
       {mobileOpen && <div className="mobile-overlay" onClick={() => setMobileOpen(false)} aria-hidden="true" />}
       <div className={`mobile-drawer${mobileOpen ? ' open' : ''}`} aria-hidden={!mobileOpen} {...(mobileOpen ? {} : { inert: '' })}>{sidebar}</div>
       <main className="main-panel" id="main-content" tabIndex={-1}>
