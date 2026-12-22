@@ -7,6 +7,9 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "test": "node --experimental-vm-modules ../node_modules/jest/bin/jest.js --runInBand",
+    "test:unit": "node --experimental-vm-modules ../node_modules/jest/bin/jest.js --runInBand tests/unit",
+    "test:integration": "node --experimental-vm-modules ../node_modules/jest/bin/jest.js --runInBand tests/integration",
+    "test:coverage": "node --experimental-vm-modules ../node_modules/jest/bin/jest.js --runInBand --coverage",
     "test:watch": "node --experimental-vm-modules ../node_modules/jest/bin/jest.js --watch"
   },
   "dependencies": {
@@ -23,14 +26,32 @@
   },
   "devDependencies": {
     "jest": "^29.7.0",
+    "mongodb-memory-server": "^12.1.0",
     "supertest": "^7.0.0"
   },
   "jest": {
     "testEnvironment": "node",
     "transform": {},
-    "setupFiles": ["<rootDir>/tests/setup-env.cjs"],
+    "testTimeout": 30000,
+    "setupFiles": [
+      "<rootDir>/tests/setup-env.cjs"
+    ],
     "testMatch": [
       "**/tests/**/*.test.js"
+    ],
+    "coverageProvider": "v8",
+    "collectCoverageFrom": [
+      "src/**/*.js",
+      "!src/server.js"
+    ],
+    "coverageDirectory": "coverage",
+    "coverageReporters": [
+      "text-summary",
+      "text",
+      "json-summary"
     ]
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
-import User from '../src/modules/users/user.model.js';
-import Application, { APPLICATION_STATUSES } from '../src/modules/applications/application.model.js';
+import User from '../../src/modules/users/user.model.js';
+import Application, { APPLICATION_STATUSES } from '../../src/modules/applications/application.model.js';
 
 describe('database models', () => {
   it('normalizes user email and never serializes passwordHash', () => {

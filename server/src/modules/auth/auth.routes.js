@@ -1,19 +1,14 @@
 import { Router } from 'express';
-import { rateLimit } from 'express-rate-limit';
+import { env } from '../../config/env.js';
 import { login, me, register } from './auth.controller.js';
+import { createAuthLimiter } from '../../middleware/rateLimiters.js';
 import { requireAuth } from '../../middleware/requireAuth.js';
 
 const router = Router();
-const authRateLimit = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 20,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: { error: { message: 'Too many authentication attempts. Please try again later.' } },
-});
 
-router.post('/register', authRateLimit, register);
-router.post('/login', authRateLimit, login);
+router.post('/register', createAuthLimiter(env.RATE_LIMIT_AUTH_MAX), register);
+// Only failed logins count towards the limit, so a successful sign-in never locks a user out.
+router.post('/login', createAuthLimiter(env.RATE_LIMIT_AUTH_MAX, { skipSuccessfulRequests: true }), login);
 router.get('/me', requireAuth, me);
 
 export default router;

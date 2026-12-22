@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
 import Application, { APPLICATION_STATUSES } from './application.model.js';
 
+const SORT_COLLATION = { locale: 'en', strength: 2 };
+
 function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -21,7 +23,8 @@ export async function listApplications(userId, options) {
   const sort = { [options.sortBy]: direction, _id: direction };
   const skip = (options.page - 1) * options.limit;
   const [applications, totalRecords] = await Promise.all([
-    Application.find(filter).sort(sort).skip(skip).limit(options.limit).lean(),
+    // Collation strength 2 makes sorting by company name case-insensitive ("apple" sorts next to "Apple").
+    Application.find(filter).collation(SORT_COLLATION).sort(sort).skip(skip).limit(options.limit).lean(),
     Application.countDocuments(filter),
   ]);
 
@@ -44,7 +47,7 @@ export async function updateApplication(userId, applicationId, updates) {
   return Application.findOneAndUpdate(
     { _id: applicationId, userId },
     { $set: updates },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   ).lean();
 }
 

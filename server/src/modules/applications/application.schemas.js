@@ -10,21 +10,25 @@ const urlSchema = z.string().trim().max(2048).refine((value) => {
   }
 }, 'Job URL must be a valid HTTP or HTTPS URL.');
 
+// Only ISO strings are accepted ("2026-04-02" or a full timestamp). z.coerce.date() would also accept
+// null, true or a number and silently turn them into a date in 1970.
+const applicationDateSchema = z.union(
+  [z.iso.date(), z.iso.datetime({ offset: true })],
+  { error: 'Application date must be a valid ISO date such as 2026-04-02.' },
+).transform((value) => new Date(value));
+
 const applicationFields = {
   companyName: z.string().trim().min(1, 'Company name is required.').max(160),
   role: z.string().trim().min(1, 'Role is required.').max(160),
   jobDescription: z.string().trim().max(20000),
   status: z.enum(APPLICATION_STATUSES),
-  applicationDate: z.coerce.date(),
+  applicationDate: applicationDateSchema,
   jobUrl: urlSchema,
   notes: z.string().trim().max(10000),
 };
 
-export const createApplicationSchema = z.object({
-  ...applicationFields,
-  companyName: applicationFields.companyName,
-  role: applicationFields.role,
-}).strict().partial({
+// On create only companyName and role are required; the rest fall back to model defaults.
+export const createApplicationSchema = z.object(applicationFields).strict().partial({
   jobDescription: true,
   status: true,
   applicationDate: true,

@@ -9,9 +9,9 @@ const mockUser = {
   exists: jest.fn(),
 };
 
-jest.unstable_mockModule('../src/modules/users/user.model.js', () => ({ default: mockUser }));
+jest.unstable_mockModule('../../src/modules/users/user.model.js', () => ({ default: mockUser }));
 
-const { default: app } = await import('../src/app.js');
+const { default: app } = await import('../../src/app.js');
 const request = (await import('supertest')).default;
 const jwtSecret = process.env.JWT_SECRET;
 
@@ -138,7 +138,17 @@ describe('authentication API', () => {
     expect(mockUser.findById).not.toHaveBeenCalled();
   });
 
+  it('answers 500 without details when the user lookup itself fails', async () => {
+    const logged = jest.spyOn(console, 'error').mockImplementation(() => {});
+    mockUser.exists.mockRejectedValueOnce(new Error('connection reset by mongodb://user:secret@host'));
+    const response = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${authToken()}`);
+    expect(response.status).toBe(500);
+    expect(JSON.stringify(response.body)).not.toContain('secret');
+    logged.mockRestore();
+  });
+
   it('sanitizes unexpected database errors', async () => {
+    const logged = jest.spyOn(console, 'error').mockImplementation(() => {});
     mockUser.create.mockRejectedValue(new Error('mongodb://private-user:private-password@db.internal/private-db'));
     const response = await request(app).post('/api/auth/register').send({
       name: 'Taylor', email: 'taylor@example.com', password: 'sufficiently-strong-passphrase',
@@ -146,5 +156,7 @@ describe('authentication API', () => {
     expect(response.status).toBe(500);
     expect(response.body.error.message).toBe('An unexpected server error occurred.');
     expect(JSON.stringify(response.body)).not.toMatch(/private-user|private-password|db\.internal/);
+    expect(logged).toHaveBeenCalled(); // the failure is logged server-side, just never sent to the client
+    logged.mockRestore();
   });
 });

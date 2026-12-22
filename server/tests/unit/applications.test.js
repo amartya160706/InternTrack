@@ -13,13 +13,13 @@ const mockApplication = {
 };
 const mockUser = { exists: jest.fn() };
 
-jest.unstable_mockModule('../src/modules/applications/application.model.js', () => ({
+jest.unstable_mockModule('../../src/modules/applications/application.model.js', () => ({
   default: mockApplication,
   APPLICATION_STATUSES: statuses,
 }));
-jest.unstable_mockModule('../src/modules/users/user.model.js', () => ({ default: mockUser }));
+jest.unstable_mockModule('../../src/modules/users/user.model.js', () => ({ default: mockUser }));
 
-const { default: app } = await import('../src/app.js');
+const { default: app } = await import('../../src/app.js');
 const request = (await import('supertest')).default;
 
 const userA = '65aa00000000000000000001';
@@ -49,6 +49,7 @@ function authorized(method, path, userId = userA) {
 
 function makeListQuery(rows = []) {
   const query = {
+    collation: jest.fn().mockReturnThis(),
     sort: jest.fn().mockReturnThis(),
     skip: jest.fn().mockReturnThis(),
     limit: jest.fn().mockReturnThis(),
@@ -103,6 +104,7 @@ describe('internship application API', () => {
     expect(response.status).toBe(200);
     expect(mockApplication.find).toHaveBeenCalledWith({ userId: userA });
     expect(query.sort).toHaveBeenCalledWith({ companyName: 1, _id: 1 });
+    expect(query.collation).toHaveBeenCalledWith({ locale: 'en', strength: 2 });
     expect(query.skip).toHaveBeenCalledWith(2);
     expect(query.limit).toHaveBeenCalledWith(2);
     expect(response.body).toMatchObject({
@@ -168,7 +170,7 @@ describe('internship application API', () => {
     expect(mockApplication.findOneAndUpdate).toHaveBeenCalledWith(
       { _id: applicationId, userId: userA },
       { $set: { status: 'Interview', notes: 'Panel next week.' } },
-      { new: true, runValidators: true },
+      { returnDocument: 'after', runValidators: true },
     );
     expect(response.body.application.status).toBe('Interview');
   });
