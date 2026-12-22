@@ -163,7 +163,7 @@ Verify yourself:
 Prompt to paste:
 
 ```text
-Use the PR Reviewer. Review the changes between commit 3ec0bb2 (the first commit) and the current HEAD of main as if they were one pull request. Tell me whether it is ready to merge, what the biggest risks are, and which changed behaviour has no test. Name specific files and lines.
+Use the PR Reviewer. Review the changes between commit b31e46f (the first commit) and the current HEAD of main as if they were one pull request. Tell me whether it is ready to merge, what the biggest risks are, and which changed behaviour has no test. Name specific files and lines.
 ```
 
 Verify yourself:

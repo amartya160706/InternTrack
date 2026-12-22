@@ -24,7 +24,7 @@ AI tools were used on this project. This page says which ones, what they did, an
 
 ## 2. Codex session (2026-12-22)
 
-An OpenAI Codex session made edits to the working copy while this project was being audited. Its changes were **reviewed line by line and committed as a separate, labelled commit** (`a415d7f`, "Reject tokens of deleted users and make application dates timezone-safe") before any other work continued. In summary:
+An OpenAI Codex session made edits to the working copy while this project was being audited. Its changes were **reviewed line by line and committed as a separate, labelled commit** (`0e398b5`, "Reject tokens of deleted users and make application dates timezone-safe") before any other work continued. In summary:
 
 - `requireAuth` now confirms that the user in the token still exists, so a token of a deleted account stops working at once.
 - On the client, application dates are formatted and defaulted as calendar days, so a date no longer shifts by a day in some time zones.

@@ -159,7 +159,7 @@ This is a simulation, not a deployment. **The app has not been deployed to Rende
 
 ### The way a reviewer would start it
 
-On 2026-12-23 commit `a492a23` was cloned to an empty folder, and the steps in the README were followed with a throwaway local database and spare ports:
+On 2026-12-23 commit `ec24b82` was cloned to an empty folder, and the steps in the README were followed with a throwaway local database and spare ports:
 
 | Step | Result |
 | --- | --- |
