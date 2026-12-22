@@ -138,3 +138,4 @@ h1, h2, h3, .sidebar-brand, .mobile-brand, .brand { word-spacing: .12em; }
 .detail-timestamps { justify-content: flex-start; gap: 0; }
 .detail-timestamps .detail-section-heading { justify-content: flex-start; gap: 9px; }
 .detail-timestamps .detail-timestamp-rows { display: grid; gap: 12px; margin-top: 14px; }
+@media (max-width: 680px) { .detail-actions { flex-wrap: wrap; }.detail-actions .status-update { flex: 1 0 100%; }.detail-actions .status-update select { width: 100%; } }
