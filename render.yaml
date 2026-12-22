@@ -1,0 +1,33 @@
+# Render Blueprint for the InternTrack API.
+# Create it from the Render dashboard: New > Blueprint > pick this repository.
+# Render asks for the two values marked "sync: false" the first time; they are never stored in Git.
+services:
+  - type: web
+    name: interntrack-api
+    runtime: node
+    plan: free
+    region: singapore
+    # Installs only the server workspace's production dependencies (no React, no test tools).
+    buildCommand: npm ci --omit=dev --workspace server
+    startCommand: npm start --workspace server
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # Render puts one reverse proxy in front of the app; this lets rate limiting see the real client IP.
+      - key: TRUST_PROXY
+        value: "1"
+      - key: JWT_EXPIRES_IN
+        value: 1d
+      # Render generates a random 256-bit secret once and keeps it.
+      - key: JWT_SECRET
+        generateValue: true
+      # MongoDB Atlas connection string, e.g. mongodb+srv://USER:PASSWORD@cluster.mongodb.net/interntrack
+      - key: MONGODB_URI
+        sync: false
+      # The deployed frontend origin, e.g. https://interntrack.vercel.app (several origins: comma separated).
+      - key: CLIENT_ORIGIN
+        sync: false

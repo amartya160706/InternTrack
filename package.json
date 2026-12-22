@@ -2,13 +2,24 @@
   "name": "interntrack",
   "version": "1.0.0",
   "private": true,
-  "workspaces": ["client", "server"],
+  "workspaces": [
+    "client",
+    "server"
+  ],
   "scripts": {
     "dev": "concurrently -k -n api,client -c blue,green \"npm:dev --workspace server\" \"npm:dev --workspace client\"",
+    "start": "npm start --workspace server",
     "build": "npm run build --workspace client",
-    "test": "npm run test --workspace client && npm run test --workspace server"
+    "test": "npm run test --workspace client && npm run test --workspace server",
+    "test:server": "npm test --workspace server",
+    "test:client": "npm test --workspace client",
+    "test:coverage": "npm run test:coverage --workspace client && npm run test:coverage --workspace server"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"
+  },
+  "description": "InternTrack: a MERN application for tracking internship applications.",
+  "engines": {
+    "node": ">=20"
   }
 }
