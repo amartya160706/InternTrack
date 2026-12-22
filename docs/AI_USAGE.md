@@ -8,7 +8,7 @@ AI tools were used on this project. This page says which ones, what they did, an
 | --- | --- | --- | --- | --- |
 | Original application (first version) | **To be completed by the author** | Before 2026-12-22 | Unknown to the person who wrote this page. See [section 1](#1-the-original-application). | Author must complete |
 | Targeted fixes and tests | OpenAI **Codex** (VS Code extension) | Evening of 2026-12-22 | Fixed deleted-user token access, made application dates timezone-safe, added some tests. | Done, reviewed, committed |
-| Audit, hardening, testing, polish, documentation, screenshots, demo video, deployment configuration | Anthropic **Claude Code** (CLI agent, run inside VS Code) | 2026-12-22 and 2026-12-23 | See [section 3](#3-claude-code). | Done and verified by running the code |
+| Audit, hardening, testing, polish, redesign of the interface, documentation, screenshots, demo video, deployment configuration | Anthropic **Claude Code** (CLI agent, run inside VS Code) | 2026-12-22 and 2026-12-23 | See [section 3](#3-claude-code). | Done and verified by running the code |
 | Assessment tooling activities | **Code0** (CodeZero AI IDE, Frigga Cloud Labs extension) | Not yet | Planned activities are written up in [CODE0_LOG.md](CODE0_LOG.md). | **Not performed yet** |
 
 ## 1. The original application
@@ -44,6 +44,7 @@ Claude Code was asked to take the project from "works on the author's machine" t
 6. **Accessibility.** Skip link, dialog focus management and a hidden mobile drawer first. Then an automated scan (axe-core) of every screen, and fixes for everything it found: text contrast, the status chart, the sort button and a landmark. Form errors were also linked to their fields, which a scan cannot check.
 7. **Deployment configuration.** `render.yaml`, `client/vercel.json`, `.nvmrc`, root scripts and a CI workflow, checked by simulating a fresh clone and a production start.
 8. **Evidence.** Screenshots and a demo video recorded from the running application, the documentation set in this folder, and a private study guide for the author.
+9. **Redesign of the interface.** At the author's request, after the first round: a visual identity and design tokens, new pages built from shared components, breadcrumbs and ways back, log-out from every page, a self-hosted font, and the removal of the chart library. The look, including the logo and the colours, was designed by Claude Code. The API did not change. The screenshots and the video were made again.
 
 ### How the output was checked
 
@@ -58,7 +59,7 @@ AI output is a draft, not a result. Each step above was verified in a way that c
 
 ### How much of the test suite came from AI
 
-Counted from the Git history: of the 144 test declarations in the repository, 35 were in the first version, 10 arrived with the Codex commit, and 99 with the Claude Code work.
+Counted from the Git history: of the 215 test declarations in the repository, 36 were in the first version, 10 arrived with the Codex commit, and 169 with the Claude Code work.
 
 ### Mistakes made along the way (and caught)
 
@@ -77,6 +78,10 @@ Listing these is part of being honest about the process.
 | An early round of polish made text bigger but left much of it too light to read comfortably. | An axe scan of every screen. | Darker text colours that meet the WCAG AA contrast ratio, and new screenshots and a new video. |
 | The scan script waited for an error message the form does not use, and hid the resulting timeout, so its result for that screen was not trustworthy. | Re-reading the script while checking the results. | Corrected and repeated. The repeat showed that form errors were not linked to their fields, which was then fixed and tested. |
 | A new test used a check that treats every empty required field as invalid, so it failed on correct code. | The first run of the test. | Asserted the attribute that screen readers actually use. |
+| In the redesign, the dashboard buttons stuck out on the narrowest phones and the filter bar at one window width. | A script that checked every screen at 15 widths. | Both rows wrap now. |
+| The account button's accessible name did not contain the name shown on it. | The axe scan. | The name now comes from the button's own text. |
+| Going back from an application lost the scroll position in the list. | A scripted browser check. | The position is remembered for each step in the history. |
+| Form borders were slightly too faint for the contrast rule (2.9 to 1, where 3 to 1 is needed). | A new test of the design tokens. | A darker border colour. |
 
 ## 4. Code0
 

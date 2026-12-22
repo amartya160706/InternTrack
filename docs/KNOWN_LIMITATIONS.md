@@ -13,7 +13,7 @@ This is an honest list of what InternTrack does not do, or does only partly. Eac
 | 5 | No email verification, no password reset, no password change, no account deletion, no two-factor login. | Outside the assessment scope and each one needs an email service or more screens. | Email service (for verification and reset links), then a settings page for password change and account deletion. |
 | 6 | The password rule is a minimum length (10) only. There is no check against lists of leaked passwords. | Length is the most useful single rule, and a breach-list check needs an external service. | Add a breached-password check. |
 | 7 | Rate limits are kept in the server's memory and are per IP address. They reset on restart and are not shared if the API ever runs on more than one instance. People behind one shared IP (a campus network) share one quota. | Simple and dependency-free. | A shared store such as Redis, plus per-account limits on login. |
-| 8 | The static front end sends `X-Content-Type-Options`, `X-Frame-Options` and `Referrer-Policy`, but **no Content-Security-Policy**. | The page loads fonts from Google, and a strict policy has to be tested against the production build. The API does send Helmet's default policy. | Add a tested CSP header in `client/vercel.json`, and self-host the fonts. |
+| 8 | The static front end sends `X-Content-Type-Options`, `X-Frame-Options` and `Referrer-Policy`, but **no Content-Security-Policy**. | A strict policy has to be tested against the deployed app, and there is none yet. The front end loads nothing from other sites, so the policy can be short. The API does send Helmet's default policy. | Add a tested CSP header in `client/vercel.json`. |
 
 ## Product features that are not built
 
@@ -25,6 +25,8 @@ This is an honest list of what InternTrack does not do, or does only partly. Eac
 - **No duplicate detection.** The same company and role can be added twice.
 - **Search covers company and role only.** It does not search notes or job descriptions, and it is a substring match with no typo tolerance.
 - **No bulk actions** such as changing the status of several rows at once.
+- **No question before leaving a form.** Going to another page discards what was typed and not saved.
+- **One theme.** The interface is light and does not follow a dark setting of the device.
 - **English only.** Dates follow the browser locale, text does not.
 
 ## Technical limitations
@@ -34,12 +36,11 @@ This is an honest list of what InternTrack does not do, or does only partly. Eac
 | Search at scale | Search uses a regular expression that cannot use an index. It only scans one user's rows, so it is fine for hundreds of applications but not for millions. |
 | Paging at scale | Offset paging (`skip`/`limit`) gets slower on very deep pages of very large collections. |
 | Testing | There are **no browser end-to-end tests in the repository**. The API is covered by integration tests against a real MongoDB server, and the React app by component and flow tests in jsdom. The screenshots and the demo video were produced by scripted browser sessions against the real app, which is evidence that the flows work but is not an automated regression suite. |
-| Accessibility | All 17 screens pass an automated scan (axe-core, WCAG 2.2 AA rules), and keyboard use, focus and form errors are covered by tests. It has **not** been tested with a real screen reader or by people who rely on one. |
+| Accessibility | Every screen passes an automated scan on desktop and phone (axe-core, WCAG 2.2 AA rules), and keyboard use, focus and form errors are covered by tests. It has **not** been tested with a real screen reader or by people who rely on one. |
 | Monitoring | Logs go to standard output. There are no metrics, tracing or alerts. |
 | Backups | Atlas's free tier (M0) has no automated backups. Anything that matters should be exported by hand or the cluster upgraded. |
-| Fonts | The UI loads its fonts from Google Fonts. Offline or with a blocker the app falls back to system fonts, and the request is visible to Google. |
 | API URL | `VITE_API_URL` is compiled into the front end. Pointing the app at a different API means rebuilding it. |
-| Bundle size | The dashboard chart library is the largest chunk (about 385 kB, 106 kB compressed). It loads only when the dashboard is opened. |
+| Browser history | After an edit is saved, Back shows the same application once more before it returns to the list. |
 | Dates | An application date is a calendar day (stored as midnight UTC). There is no time of day, and no check that a date is plausible. |
 | Continuous integration | A GitHub Actions workflow is included, but it can only be confirmed working after the first push to GitHub. |
 

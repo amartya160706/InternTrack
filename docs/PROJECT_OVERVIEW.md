@@ -40,9 +40,9 @@ It is deliberately **not** a recruiter tool, a job board or a team product. Ther
 | Accounts | Register, sign in, stay signed in for up to a day in the same tab, log out |
 | Applications | Add, view, edit, change status in one step, delete with confirmation |
 | Finding things | Search by company or role, filter by status, sort by date, company or last update, 10 per page |
-| Overview | Totals per status, a status chart, the five most recent applications |
+| Overview | Key figures, how many applications are in each status, the five most recent ones |
 | Safety | Every record belongs to one user, and every request is checked against that user |
-| Comfort | Works on phones, keyboard-friendly, clear empty, loading and error states |
+| Comfort | Works on desktop, tablet and phone, keyboard-friendly, breadcrumbs and a way back everywhere, clear empty, loading and error states |
 
 An application moves through five statuses: **Applied, Assessment, Interview, Offered, Rejected**. They can be set in any order, because real processes skip steps.
 
@@ -72,8 +72,8 @@ More in [ARCHITECTURE.md](ARCHITECTURE.md) and [DATABASE_SCHEMA.md](DATABASE_SCH
 | Check | Result |
 | --- | --- |
 | Server tests | 137 passed, including 75 against a real MongoDB server |
-| Client tests | 59 passed |
-| Accessibility scan (axe-core) | 17 screens, no violations after fixes |
+| Client tests | 208 passed |
+| Accessibility scan (axe-core) | 37 views on desktop and phone, no violations |
 | Real cloud database | 16 of 16 checks passed against MongoDB Atlas in a throwaway database |
 
 The full numbers, the method, and what was **not** tested are in [TESTING_REPORT.md](TESTING_REPORT.md).
@@ -96,8 +96,9 @@ The full numbers, the method, and what was **not** tested are in [TESTING_REPORT
 4. **Backend hardening.** Strict validation, environment checks, separate rate limits, proxy support, consistent errors, and a test suite that runs against a real database.
 5. **Frontend polish.** Accessibility, readable text sizes and contrast, better loading and error states, and mobile layout fixes.
 6. **Packaging.** Deployment files, CI workflow, documentation, screenshots and a demo video.
+7. **Redesign.** A visual identity and design system of its own, better navigation, and log-out from every page. The behaviour of the API did not change.
 
-Steps 3 to 6 are visible in the Git history. AI tools did most of the work in steps 2 to 6, and [AI_USAGE.md](AI_USAGE.md) says exactly what.
+Steps 3 to 7 are visible in the Git history. AI tools did most of the work in steps 2 to 7, and [AI_USAGE.md](AI_USAGE.md) says exactly what.
 
 ## Where to look next
 

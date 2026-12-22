@@ -36,7 +36,7 @@ The browser downloads static files once, then talks to the API only for data. Th
 
 | Component | Responsibility | Technology |
 | --- | --- | --- |
-| Client | Screens, forms, client-side validation, routing, holding the session token | React 18, React Router 7, react-hook-form, Zod, axios, Recharts, Vite 7 |
+| Client | Screens, forms, client-side validation, routing, holding the session token | React 18, React Router 7, react-hook-form, Zod, axios, Vite 7 |
 | API | Authentication, authorization, validation, business rules, persistence | Node.js 22, Express 4, Zod 4, jsonwebtoken, bcryptjs |
 | Security middleware | Headers, CORS, rate limiting, body size limit | helmet, cors, express-rate-limit |
 | Database | Durable storage, unique email, indexes | MongoDB (Atlas), Mongoose 9 |
@@ -57,10 +57,12 @@ InternTrack/
 │       ├── app/            route table (App.jsx) and app-level tests
 │       ├── pages/          one component per screen
 │       ├── features/       auth/, applications/, dashboard/ building blocks
-│       ├── components/     layout and shared UI (AppLayout, ConfirmDialog, ...)
-│       ├── hooks/          useDocumentTitle
+│       ├── components/     layout/ (side menu, top bar, breadcrumbs, account menu)
+│       │                   common/ (form fields, badges, alerts, dialog, ...)
+│       ├── hooks/          document title, way back to the list, scroll position
 │       ├── lib/            api.js (axios), format.js, constants.js
-│       └── styles/         global.css
+│       ├── styles/         tokens.css (design tokens), one file per area
+│       └── assets/fonts/   the typeface, served by the app itself
 ├── server/
 │   ├── tests/              unit/ and integration/ (real MongoDB)
 │   └── src/
@@ -140,10 +142,11 @@ flowchart TD
     MAIN["main.jsx<br/>ErrorBoundary + BrowserRouter"] --> APP[App]
     APP --> AP[AuthProvider]
     AP --> RT[Routes]
-    RT --> LOGIN["/login"]
-    RT --> REG["/register"]
+    RT --> GR[GuestRoute]
+    GR --> LOGIN["/login"]
+    GR --> REG["/register"]
     RT --> PR[ProtectedRoute]
-    PR --> LAY[AppLayout: sidebar, top bar, skip link]
+    PR --> LAY["AppLayout: side menu, top bar<br/>with breadcrumbs and account menu"]
     LAY --> DASH["/dashboard"]
     LAY --> LIST["/applications"]
     LAY --> NEW["/applications/new"]
@@ -152,7 +155,9 @@ flowchart TD
     RT --> NF["* (not found)"]
 ```
 
-Pages are loaded with `React.lazy`, so the sign-in page does not download the dashboard chart code. The chart library (Recharts) is the largest piece and sits in its own chunk.
+`ProtectedRoute` lets only signed-in people through, `GuestRoute` only the others: someone with a session who opens `/login` is sent on to the dashboard. An unknown address shows the not-found page, inside the layout for people who are signed in.
+
+Pages are loaded with `React.lazy`, so each screen downloads its own code the first time it is opened. There is no chart library: the pipeline on the dashboard is plain HTML and CSS.
 
 ### State
 
@@ -160,11 +165,26 @@ There is no global state library. The app has three kinds of state, each in the 
 
 | State | Where | Why |
 | --- | --- | --- |
-| Signed-in user and "session ready" flag | `AuthContext` (React context) | Needed by the route guard, the layout and the pages. |
+| Signed-in user, "session ready" and "signed out" flags | `AuthContext` (React context) | Needed by the route guards, the layout and the pages. |
+| Search, filter, sorting and page of the list | The address (`/applications?status=Interview&page=2`) | Back, a reload and a bookmark all lead to the same list. |
 | Server data (lists, details, stats) | Component state, fetched in `useEffect` | Each page owns its own data and re-fetches when its inputs change. |
 | Form values | `react-hook-form` | Handles validation, errors and dirty state without re-rendering the whole form on each key press. |
 
-The list page keeps its filters (search, status, sort, order, page) in state and re-fetches when they change. Changes are **debounced** by 180 ms, so typing in the search box does not send a request per key press, and a newer request cancels an older one with an `AbortController`, so slow responses cannot overwrite newer results. While a re-fetch is running the old rows stay on screen (dimmed) instead of flashing a spinner.
+The list page reads its filters from the address and re-fetches when they change. `listFilters.js` does the translation in both directions and replaces anything unknown with the default. Typing in the search box is **debounced** by 250 ms, so it does not send a request per key press, and a newer request cancels an older one with an `AbortController`, so slow responses cannot overwrite newer results. While a re-fetch is running the old rows stay on screen (dimmed) instead of flashing a spinner.
+
+### Navigation
+
+- **Breadcrumbs** are worked out from the address, so no page has to describe its own.
+- **The way back.** When an application is opened from the list, the address of that list travels along in the router's state. "Back to applications", the breadcrumb and the redirect after deleting all return there. `useScrollMemory` restores the scroll position after Back.
+- **Focus.** On a new page, focus moves to its content, so keyboard and screen reader users do not start in the menu again.
+- **Logging out** is one function in `AuthContext`. The top bar, the side menu and the phone drawer all call it. See [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md#on-the-client).
+
+### Design system
+
+- `tokens.css` is the only file with raw colours, type sizes, radii, shadows and durations. Everything else uses its variables.
+- `designSystem.test.js` fails when a raw value appears elsewhere, when a variable is missing or unused, or when one of the text and background pairs in use has too little contrast.
+- The status colours were chosen so that any two can be told apart with red-green or blue-yellow colour blindness. Each status also has an icon and its name.
+- The logo, the status icons, the progress line on the details page and the empty states share one shape: steps that lead up to a goal.
 
 ### Talking to the API
 
@@ -177,10 +197,11 @@ Forms use Zod schemas through `@hookform/resolvers`. The server uses its own Zod
 ### Accessibility and robustness
 
 - Skip link to the main content, one `h1` per page, a document title that changes per route.
-- Every input has a label. `FieldError` and `fieldErrorProps` link each error message to its field, so it is read out together with the field.
+- Every input has a label. `FormField` links each hint and error message to its field, so they are read out together.
 - The delete dialog moves focus into itself, keeps Tab inside, closes with Escape and returns focus to the button that opened it.
-- The mobile menu is hidden from assistive technology while closed.
-- Status is shown with text as well as colour. The status chart is hidden from assistive technology, because the list beside it holds the same numbers as text.
+- The phone drawer is hidden from assistive technology while closed, and the page behind it is out of reach while it is open.
+- Status is shown with text and an icon as well as colour. The pipeline bar is hidden from assistive technology, because the list below it holds the same numbers as text.
+- Animations are switched off for people who ask their system for reduced motion.
 - Text colours meet the WCAG AA contrast ratio, checked with an automated scan (see [TESTING_REPORT.md](TESTING_REPORT.md#7-browser-level-checks)).
 - An `ErrorBoundary` shows a recovery screen instead of a blank page if a component throws.
 
@@ -233,7 +254,7 @@ The free Render tier stops an idle service. The first request after a pause take
 | Page-based pagination (`skip`/`limit`) | Simple, supports "page 3 of 7" and jumping to a page. | Slows down on very large collections; not a concern for one person's list. |
 | Regular-expression search | Works with no extra setup and matches parts of words. | Cannot use an index. Acceptable for hundreds of rows per user. |
 | Real MongoDB in tests (`mongodb-memory-server`) | Catches index, collation, aggregation and concurrency behaviour that mocks hide. | Tests need to download a MongoDB binary on first run. |
-| One global CSS file | Small app, easy to search, no build tooling. | Would be split into modules or a utility framework as the UI grows. |
+| Plain CSS with design tokens, no UI framework | A look of its own, small files, nothing to learn before reading the code. A test keeps the tokens in charge. | Common parts (dialog, menu, tooltip) had to be written and tested here. |
 
 ## Where to read more
 

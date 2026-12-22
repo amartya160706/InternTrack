@@ -7,8 +7,8 @@
 | | |
 | --- | --- |
 | **File** | [`demo/InternTrack_Demo.mp4`](demo/InternTrack_Demo.mp4) |
-| **Length** | 3 minutes 15 seconds |
-| **Format** | H.264, 1440 × 810, 3.6 MB |
+| **Length** | 3 minutes 12 seconds |
+| **Format** | H.264, 1440 × 810, 4.3 MB |
 | **Sound** | None. Captions on the screen explain each step. |
 | **Data** | Everything in it is made up: the people, the companies and the passwords. |
 
@@ -22,15 +22,15 @@ The narration is written for an optional voice-over. Each part fits its chapter 
 | --- | --- | --- |
 | 0:00 | Title card | "This is InternTrack, a web app for keeping track of internship applications." |
 | 0:06 | Sign-in page, then registration. A short password is refused. | "If you are not signed in, you start here. I'll create a new account. When I try a password that is too short, the form says so straight away, before anything is sent. The server checks the same rules again, because a browser can't be trusted. With a longer password the account is created, and only a hash of it is stored." |
-| 0:40 | An empty dashboard. Adding the first application. The dashboard again, now with a chart. | "A new account is empty: every count is zero, and there is no chart yet. So I'll add my first application. Only the company and the role are required. I'll add the link, a description and a note to follow up. After saving, it opens on its own page. Back on the dashboard it is counted, and the chart appears." |
-| 1:15 | Logging out, then opening `/applications` directly | "When I log out and open a protected page, the app sends me back to sign-in." |
-| 1:24 | Signing in as a user with 13 applications | "Now I'll sign in as someone who has been applying for a few months. I land on the page I had asked for. The dashboard shows thirteen applications, how far each one has got, and the most recent ones." |
-| 1:44 | The list: next page, search, status filter, sorting, clear | "The list shows ten applications per page, and the API does the paging. Searching for 'engineer' finds five. With a status filter, two are left. I can sort by date, company or last update, in either direction, and clear everything with one click." |
-| 2:13 | Details page, changing the status to Interview | "Here is one application, with everything stored about it. The company has replied, so I change the status to Interview in one step." |
-| 2:27 | Editing the notes | "Editing uses the same form, filled in with the saved values. I'll add what to prepare for the interview, and save." |
-| 2:40 | Deleting: cancel first, then confirm. An empty search result, then clear. | "Deleting always asks first, and Cancel keeps the application. When I confirm, it is gone for good and the list updates at once. My search now finds nothing, so I clear it, and twelve applications are left." |
-| 3:05 | Logging out | "Finally I log out, and the token is removed from the browser." |
-| 3:10 | End card | "Thanks for watching. The code and the documentation are in the repository." |
+| 0:39 | An empty dashboard. Adding the first application. Its own page, then the dashboard through the breadcrumb. | "A new account is empty, with one clear next step. Only the company and the role are required. I'll add the link and a note to follow up. After saving, the application opens on its own page. The breadcrumb takes me back to the dashboard, where it is counted." |
+| 1:09 | Logging out from the account menu, the browser's Back button, a protected address | "I can log out from any page. Back does not bring my pages back, and a protected address leads to sign-in." |
+| 1:23 | Signing in as a user with 13 applications. The logo, the dashboard, one row of the pipeline. | "Now I'll sign in as someone who has been applying for a few months. The logo takes me to the dashboard: how many applications are in progress, how many moved on, and where each group stands. A click on a status opens those applications." |
+| 1:46 | The list: next page, search, status filter, sorting, clear | "The full list shows ten applications per page, and the API does the paging. Searching for 'engineer' finds five. With a status filter, two are left. I can sort by date, company or last update, in either direction, and clear everything with one click." |
+| 2:13 | Details page, changing the status to Interview | "Here is one application. The company has replied, so I change the status to Interview in one step." |
+| 2:24 | Editing the notes, then back to the filtered list | "Editing uses the same form. I add what to prepare, and save. The way back returns to the same filtered list." |
+| 2:42 | Deleting: cancel first, then confirm. An empty search result, then clear. | "Deleting always asks first, and Cancel keeps the application. When I confirm, it is gone for good and the list updates at once. My search now finds nothing, so I clear it, and twelve applications are left." |
+| 3:02 | Logging out from the side menu | "Finally I log out, and the token is removed." |
+| 3:07 | End card | "Thanks for watching. The code and the documentation are in the repository." |
 
 ## Adding a voice-over (optional)
 

@@ -135,9 +135,10 @@ There is only one role (the owner of the data), so there is no role table or per
 1. After login or registration `acceptSession` saves the token in `sessionStorage` and puts the user in React context.
 2. An axios request interceptor adds the `Authorization` header to every call.
 3. On page load `AuthProvider` finds a stored token, calls `GET /api/auth/me`, and only then marks the session as ready. While that is pending, `ProtectedRoute` shows "Restoring your session…" instead of flashing the login page.
-4. `ProtectedRoute` redirects visitors without a user to `/login` and remembers the page they wanted. After a successful login the app returns them there.
+4. `ProtectedRoute` redirects visitors without a user to `/login` and remembers the page they wanted. `GuestRoute` does the reverse for `/login` and `/register`: as soon as there is a user, it moves on to the remembered page, or to the dashboard.
 5. If any API call comes back **401** while a token is stored, an axios response interceptor clears the token and fires a window event. The auth context clears the user and the route guard sends the person to the sign-in page.
-6. **Logout** removes the token from `sessionStorage` and clears the user. The sidebar's "Log out" button then navigates to `/login`.
+6. **Logout** is one function in the auth context. The account menu, the side menu and the phone drawer all call it. It removes the token from `sessionStorage` and clears the user, and `ProtectedRoute` then replaces the open page with `/login`. The page someone logged out on is not remembered, so the next person starts on their own dashboard.
+7. **After logging out, Back shows nothing private.** Every earlier address passes `ProtectedRoute` again, which finds no user and asks the API for nothing. Browsers can also restore a complete page from memory (the back/forward cache). `AuthProvider` listens for that (`pageshow`) and closes the restored page if the token is gone.
 
 ```mermaid
 flowchart TD
@@ -147,6 +148,7 @@ flowchart TD
     M -- 200 --> P[Render the page]
     M -- 401 --> X[Clear token] --> L
     L --> S[Sign in] --> R[Return to the remembered page]
+    P -- Log out --> Z[Clear token and user] --> O["/login, nothing remembered"]
 ```
 
 ## Configuration that affects authentication

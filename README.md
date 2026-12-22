@@ -2,14 +2,14 @@
 
 A web app for keeping track of internship applications: where you applied, how far each one has got, and what you need to do next.
 
-[![InternTrack dashboard with totals per status, a status chart and recent applications](docs/screenshots/03-dashboard.png)](docs/demo/InternTrack_Demo.mp4)
+[![InternTrack dashboard with key figures, the application pipeline and recent applications](docs/screenshots/03-dashboard.png)](docs/demo/InternTrack_Demo.mp4)
 
 *The dashboard. Click the picture for the 3-minute demo video.*
 
 | At a glance | |
 | --- | --- |
 | **Stack** | MongoDB, Express, React, Node.js (MERN) |
-| **Tests** | 137 server tests and 59 client tests, all passing ([report](docs/TESTING_REPORT.md)) |
+| **Tests** | 137 server tests and 208 client tests, all passing ([report](docs/TESTING_REPORT.md)) |
 | **Live demo** | Not deployed yet. Everything needed to deploy is in the repository ([steps](docs/SETUP_GUIDE.md#8-deploy)). |
 | **Run it locally** | [Installation](#installation) |
 
@@ -37,6 +37,7 @@ The idea is small enough to finish properly and still needs most of what a real 
 
 **Accounts**
 - Register, sign in and log out. A session lasts up to a day.
+- Log out from any page: from the account menu at the top or from the side menu. The Back button does not bring the pages back.
 - After signing in, you land on the page you originally asked for.
 
 **Applications**
@@ -47,12 +48,16 @@ The idea is small enough to finish properly and still needs most of what a real 
 **Finding things**
 - Search by company or role, filter by status, and sort by date, company or last update, in either direction. These can be combined.
 - Ten applications per page, with paging done by the API.
+- Search, filters and page are part of the address, so Back, reload and bookmarks show the same list.
 
 **Dashboard**
-- Totals per status, a status chart and the five most recent applications.
+- Key figures: total, in progress, how many heard back, and offers.
+- A pipeline with the count and share of each status, and the five most recent applications.
 
 **Comfort**
-- Works on desktop and phone.
+- Works on desktop, tablet and phone.
+- Breadcrumbs, a clickable logo and "Back to applications", which returns to the list as you left it.
+- One visual identity, built on design tokens: its own typeface, and status colours that stay apart for colour-blind readers.
 - Usable with a keyboard, with readable text contrast and form errors that are linked to their fields for screen readers.
 - Clear loading, empty and error states, with a retry button where it helps.
 
@@ -78,19 +83,23 @@ These are real captures of the running application, connected to its API and a M
 
 | Application details | Add an application |
 | --- | --- |
-| ![Details page with description, notes and job link](docs/screenshots/08-application-details.png) | ![Form for adding an application](docs/screenshots/06-add-application.png) |
+| ![Details page with progress line, notes and key facts](docs/screenshots/08-application-details.png) | ![Form for adding an application](docs/screenshots/06-add-application.png) |
+
+| Account menu | Signed out |
+| --- | --- |
+| ![Account menu with name, email address and log out](docs/screenshots/14-account-menu.png) | ![Sign-in page confirming that you are signed out](docs/screenshots/15-signed-out.png) |
 
 | Phone: sign in | Phone: applications | Phone: menu |
 | --- | --- | --- |
 | ![Sign-in page on a phone](docs/screenshots/11a-mobile-login.png) | ![Applications as cards on a phone](docs/screenshots/11c-mobile-applications.png) | ![Navigation drawer on a phone](docs/screenshots/11d-mobile-menu.png) |
 
-All 18 screenshots, including the dashboard and details page on a phone, are in [`docs/screenshots/`](docs/screenshots/).
+All 22 screenshots, including a tablet view and the dashboard and details page on a phone, are in [`docs/screenshots/`](docs/screenshots/).
 
 ## Demo video
 
 <a href="docs/demo/InternTrack_Demo.mp4"><img src="docs/demo/poster.png" alt="Watch the demo video" width="560"></a>
 
-[`docs/demo/InternTrack_Demo.mp4`](docs/demo/InternTrack_Demo.mp4) (3 min 15 s, no sound) goes through registration, adding an application, logging out, signing in, searching, filtering, sorting, changing a status, editing, deleting and logging out again.
+[`docs/demo/InternTrack_Demo.mp4`](docs/demo/InternTrack_Demo.mp4) (3 min 12 s, no sound) goes through registration, adding an application, logging out, signing in, the dashboard, searching, filtering, sorting, changing a status, editing, deleting and logging out again.
 
 It was recorded from the real application with a scripted browser, and has on-screen captions instead of a voice-over. Chapters and a narration script are in [DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
 
@@ -99,10 +108,11 @@ It was recorded from the real application with a scripted browser, and has on-sc
 | Layer | Technology | Used for |
 | --- | --- | --- |
 | Front end | React 18, Vite 7 | User interface and build |
+| | Plain CSS with design tokens, Schibsted Grotesk | Visual design. The font is served by the app itself. |
 | | React Router 7 | Pages and protected routes |
 | | react-hook-form 7, Zod 4 | Forms and validation |
 | | axios | API calls, attaching the token, handling expired sessions |
-| | Recharts 2, lucide-react | Status chart, icons |
+| | lucide-react | Icons |
 | Back end | Node.js 22, Express 4 | HTTP API |
 | | Mongoose 9 | Data models and queries |
 | | Zod 4 | Validation of every request and of the server's configuration |
@@ -139,12 +149,13 @@ client/
 │   ├── app/                 Routes, and tests that cover whole user flows
 │   ├── pages/               One component per screen
 │   ├── features/
-│   │   ├── auth/            Session context, protected routes, sign-in and sign-up rules
-│   │   ├── applications/    Form, table, filters, form validation
-│   │   └── dashboard/       Number cards, status chart, recent list
-│   ├── components/          Shared pieces: layout, dialog, status badge, field errors
-│   ├── hooks/ and lib/      Page titles, API client, date and error helpers
-│   └── styles/global.css    All styles
+│   │   ├── auth/            Session context, route guards, sign-in and sign-up rules
+│   │   ├── applications/    Form, table, filters, progress line, form validation
+│   │   └── dashboard/       Key figures, status pipeline, recent list
+│   ├── components/          layout/ (side menu, top bar, breadcrumbs) and common/ (shared pieces)
+│   ├── hooks/ and lib/      Page titles, way back to the list, API client, helpers
+│   ├── styles/              Design tokens, and one stylesheet per area
+│   └── assets/fonts/        The typeface and its licence
 ├── vercel.json              Hosting settings
 └── vite.config.js           Build and test settings
 ```
@@ -320,10 +331,10 @@ What is **not** protected is written down too: see [known limitations](docs/KNOW
 | Check | Result |
 | --- | --- |
 | Server tests | **137 passed**, 0 failed (62 unit, 75 against a real MongoDB server) |
-| Client tests | **59 passed**, 0 failed |
-| Statement coverage | Server 97.5 %, client 88.4 % |
+| Client tests | **208 passed**, 0 failed |
+| Statement coverage | Server 97.5 %, client 97.0 % |
 | Production build | Succeeds |
-| Accessibility scan (axe-core) | 17 screens, no violations after fixes |
+| Accessibility scan (axe-core) | 37 views on desktop and phone, no violations |
 | MongoDB Atlas | 16 of 16 checks passed in a throwaway database |
 
 Measured on 23 December 2026. How each number was produced, the bugs that testing found, and what was not tested are in [TESTING_REPORT.md](docs/TESTING_REPORT.md).
@@ -355,7 +366,7 @@ In the order they would help a user most:
 AI tools were used on this project, and the repository says where. In short:
 
 - **OpenAI Codex** made one set of fixes (tokens of deleted users, dates shifting between time zones).
-- **Claude Code** did the audit, the hardening of the API, most of the tests, the accessibility and layout fixes, the deployment files, the documentation, the screenshots and the demo video.
+- **Claude Code** did the audit, the hardening of the API, most of the tests, the accessibility and layout fixes, the redesign of the interface, the deployment files, the documentation, the screenshots and the demo video.
 - The results were checked by running them: with tests, including tests against a real MongoDB server, and by looking at the app in a real browser. The Git history shows each step. Some AI output was wrong on the first try, and those mistakes are listed too, with how they were caught.
 
 The full account is in [AI_USAGE.md](docs/AI_USAGE.md). This summary covers the work after the first version. For the first version, see [section 1](docs/AI_USAGE.md#1-the-original-application) of that document.
