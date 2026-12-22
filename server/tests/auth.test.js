@@ -6,6 +6,7 @@ const mockUser = {
   create: jest.fn(),
   findOne: jest.fn(),
   findById: jest.fn(),
+  exists: jest.fn(),
 };
 
 jest.unstable_mockModule('../src/modules/users/user.model.js', () => ({ default: mockUser }));
@@ -29,7 +30,10 @@ function authToken() {
 }
 
 describe('authentication API', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockUser.exists.mockResolvedValue({ _id: userId });
+  });
 
   it('registers a user, stores a bcrypt hash, and returns a token without the hash', async () => {
     mockUser.create.mockImplementation(async (input) => ({ ...account, ...input }));
@@ -125,6 +129,13 @@ describe('authentication API', () => {
     expect(response.body.user).toMatchObject({ id: userId, name: 'Taylor Student', email: 'taylor@example.com' });
     expect(response.body.user).not.toHaveProperty('passwordHash');
     expect(mockUser.findById).toHaveBeenCalledWith(userId);
+  });
+
+  it('rejects a validly signed token when the user account no longer exists', async () => {
+    mockUser.exists.mockResolvedValueOnce(null);
+    const response = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${authToken()}`);
+    expect(response.status).toBe(401);
+    expect(mockUser.findById).not.toHaveBeenCalled();
   });
 
   it('sanitizes unexpected database errors', async () => {

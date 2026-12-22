@@ -11,11 +11,13 @@ const mockApplication = {
   findOneAndDelete: jest.fn(),
   aggregate: jest.fn(),
 };
+const mockUser = { exists: jest.fn() };
 
 jest.unstable_mockModule('../src/modules/applications/application.model.js', () => ({
   default: mockApplication,
   APPLICATION_STATUSES: statuses,
 }));
+jest.unstable_mockModule('../src/modules/users/user.model.js', () => ({ default: mockUser }));
 
 const { default: app } = await import('../src/app.js');
 const request = (await import('supertest')).default;
@@ -57,7 +59,10 @@ function makeListQuery(rows = []) {
 }
 
 describe('internship application API', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockUser.exists.mockResolvedValue({ _id: userA });
+  });
 
   it('creates an application owned by the authenticated user', async () => {
     mockApplication.create.mockResolvedValue({ ...baseApplication, status: 'Applied' });
@@ -231,5 +236,12 @@ describe('internship application API', () => {
       .set('Authorization', `Bearer ${malformedSubject}`);
     expect(response.status).toBe(401);
     expect(mockApplication.aggregate).not.toHaveBeenCalled();
+  });
+
+  it('rejects a valid token when its user account no longer exists', async () => {
+    mockUser.exists.mockResolvedValueOnce(null);
+    const response = await authorized('get', '/api/applications');
+    expect(response.status).toBe(401);
+    expect(mockApplication.find).not.toHaveBeenCalled();
   });
 });

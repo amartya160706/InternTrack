@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { applicationDateInputValue } from '../../lib/format.js';
 
 export const applicationFormSchema = z.object({
   companyName: z.string().trim().min(1, 'Enter the company name.').max(160, 'Company name must be 160 characters or fewer.'),
@@ -14,7 +15,8 @@ export const applicationFormSchema = z.object({
 });
 
 export function todayInputValue() {
-  return new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 
 export function applicationToFormValues(application) {
@@ -23,7 +25,7 @@ export function applicationToFormValues(application) {
     role: application.role || '',
     jobDescription: application.jobDescription || '',
     status: application.status || 'Applied',
-    applicationDate: application.applicationDate ? new Date(application.applicationDate).toISOString().slice(0, 10) : todayInputValue(),
+    applicationDate: applicationDateInputValue(application.applicationDate) || todayInputValue(),
     jobUrl: application.jobUrl || '',
     notes: application.notes || '',
   };
