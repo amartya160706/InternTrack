@@ -5,7 +5,9 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(() => !readSessionToken());
+  // True after the person chose "Log out", as opposed to a session that expired or never existed.
+  const [signedOut, setSignedOut] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -15,10 +17,13 @@ export function AuthProvider({ children }) {
         setReady(true);
       }
     };
+    // The Back button can restore a whole page from the browser's memory, including an old signed-in state.
+    const handlePageShow = (event) => {
+      if (event.persisted && !readSessionToken()) handleUnauthorized();
+    };
     window.addEventListener('interntrack:unauthorized', handleUnauthorized);
-    const token = readSessionToken();
-    if (!token) setReady(true);
-    else {
+    window.addEventListener('pageshow', handlePageShow);
+    if (readSessionToken()) {
       api.get('/auth/me')
         .then(({ data }) => { if (active) setUser(data.user); })
         .catch(() => { clearSessionToken(); if (active) setUser(null); })
@@ -27,21 +32,25 @@ export function AuthProvider({ children }) {
     return () => {
       active = false;
       window.removeEventListener('interntrack:unauthorized', handleUnauthorized);
+      window.removeEventListener('pageshow', handlePageShow);
     };
   }, []);
 
   const acceptSession = useCallback((session) => {
     window.sessionStorage.setItem(SESSION_TOKEN_KEY, session.token);
+    setSignedOut(false);
     setUser(session.user);
     setReady(true);
   }, []);
 
+  /** The only way to log out. ProtectedRoute reacts to the missing user and shows the sign-in page. */
   const logout = useCallback(() => {
     clearSessionToken();
+    setSignedOut(true);
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, ready, acceptSession, logout }), [user, ready, acceptSession, logout]);
+  const value = useMemo(() => ({ user, ready, signedOut, acceptSession, logout }), [user, ready, signedOut, acceptSession, logout]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

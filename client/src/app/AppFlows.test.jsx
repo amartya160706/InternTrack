@@ -22,6 +22,7 @@ const application = {
   applicationDate: '2026-04-02T00:00:00.000Z', jobDescription: '', jobUrl: '', notes: '',
   createdAt: '2026-04-02T00:00:00.000Z', updatedAt: '2026-04-03T00:00:00.000Z',
 };
+const oneInterview = { totalApplications: 1, statusCounts: { ...emptyStats.statusCounts, Interview: 1 }, recentApplications: [application] };
 const page = (rows, totals = {}) => ({ data: { applications: rows, pagination: { totalRecords: rows.length, totalPages: 1, currentPage: 1, limit: 10, ...totals } } });
 
 function routesFor(path) {
@@ -54,7 +55,7 @@ describe('authentication flows', () => {
     fireEvent.change(screen.getByLabelText('Password', { exact: true }), { target: { value: 'a-long-enough-password' } });
     fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'a-long-enough-password' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
-    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome, Maya' })).toBeInTheDocument();
     expect(api.post).toHaveBeenCalledWith('/auth/register', { name: 'Maya Fernandes', email: 'maya@example.test', password: 'a-long-enough-password' });
     expect(window.sessionStorage.getItem('interntrack.token')).toBe('new-session-token');
   });
@@ -72,9 +73,9 @@ describe('authentication flows', () => {
 
   it('restores an existing session from the stored token', async () => {
     readSessionToken.mockReturnValue('stored-token');
-    api.get.mockImplementation((path) => Promise.resolve({ data: path === '/auth/me' ? { user } : emptyStats }));
+    api.get.mockImplementation((path) => Promise.resolve({ data: path === '/auth/me' ? { user } : oneInterview }));
     render(<MemoryRouter initialEntries={['/dashboard']}><App /></MemoryRouter>);
-    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome back, Maya' })).toBeInTheDocument();
     expect(screen.getAllByText('Maya Fernandes').length).toBeGreaterThan(0);
   });
 
@@ -87,9 +88,9 @@ describe('authentication flows', () => {
 
   it('signs the user out when the API reports the session has expired mid-use', async () => {
     readSessionToken.mockReturnValue('stored-token');
-    api.get.mockImplementation((path) => Promise.resolve({ data: path === '/auth/me' ? { user } : emptyStats }));
+    api.get.mockImplementation((path) => Promise.resolve({ data: path === '/auth/me' ? { user } : oneInterview }));
     render(<MemoryRouter initialEntries={['/dashboard']}><App /></MemoryRouter>);
-    await screen.findByRole('heading', { name: 'Welcome back' });
+    await screen.findByRole('heading', { name: 'Welcome back, Maya' });
     act(() => { window.dispatchEvent(new Event('interntrack:unauthorized')); });
     expect(await screen.findByRole('heading', { name: 'Sign in to InternTrack' })).toBeInTheDocument();
   });
@@ -98,19 +99,22 @@ describe('authentication flows', () => {
 describe('layout and navigation', () => {
   beforeEach(() => {
     readSessionToken.mockReturnValue('stored-token');
-    api.get.mockImplementation((path) => Promise.resolve({ data: path === '/auth/me' ? { user } : emptyStats }));
+    api.get.mockImplementation((path) => Promise.resolve({ data: path === '/auth/me' ? { user } : oneInterview }));
   });
 
   it('offers a skip link and titles the tab after the page', async () => {
     render(<MemoryRouter initialEntries={['/dashboard']}><App /></MemoryRouter>);
-    await screen.findByRole('heading', { name: 'Welcome back' });
-    expect(screen.getByRole('link', { name: 'Skip to main content' })).toHaveAttribute('href', '#main-content');
+    await screen.findByRole('heading', { name: 'Welcome back, Maya' });
+    const skipLink = screen.getByRole('link', { name: 'Skip to main content' });
+    expect(skipLink).toHaveAttribute('href', '#main-content');
+    fireEvent.click(skipLink);
+    expect(screen.getByRole('main')).toHaveFocus();
     expect(document.title).toBe('Dashboard · InternTrack');
   });
 
   it('hides the off-screen mobile menu from keyboards and screen readers until it is opened', async () => {
     const { container } = render(<MemoryRouter initialEntries={['/dashboard']}><App /></MemoryRouter>);
-    await screen.findByRole('heading', { name: 'Welcome back' });
+    await screen.findByRole('heading', { name: 'Welcome back, Maya' });
     const drawer = container.querySelector('.mobile-drawer');
     expect(drawer).toHaveAttribute('aria-hidden', 'true');
     expect(drawer).toHaveAttribute('inert');
@@ -121,10 +125,10 @@ describe('layout and navigation', () => {
     expect(drawer).toHaveAttribute('aria-hidden', 'true');
   });
 
-  it('puts the mobile top bar in a header outside <main>, so it is a banner landmark and no content sits outside a landmark', async () => {
+  it('puts the top bar in a header outside <main>, so it is a banner landmark and no content sits outside a landmark', async () => {
     const { container } = render(<MemoryRouter initialEntries={['/dashboard']}><App /></MemoryRouter>);
-    await screen.findByRole('heading', { name: 'Welcome back' });
-    const topbar = container.querySelector('.mobile-topbar');
+    await screen.findByRole('heading', { name: 'Welcome back, Maya' });
+    const topbar = container.querySelector('.topbar');
     expect(topbar.tagName).toBe('HEADER');
     expect(topbar.closest('main')).toBeNull();
     expect(screen.getByRole('main')).toBeInTheDocument();
@@ -155,11 +159,11 @@ describe('application list behaviour', () => {
     api.get.mockResolvedValue(page([application]));
     render(routesFor('/applications'));
     await screen.findAllByRole('link', { name: 'Northstar Labs' });
-    const descending = screen.getByRole('button', { name: 'Descending, switch to ascending' });
-    expect(descending).toHaveTextContent('Descending');
-    fireEvent.click(descending);
-    const ascending = await screen.findByRole('button', { name: 'Ascending, switch to descending' });
-    expect(ascending).toHaveTextContent('Ascending');
+    const newestFirst = screen.getByRole('button', { name: 'Newest first, switch to Oldest first' });
+    expect(newestFirst).toHaveTextContent('Newest first');
+    fireEvent.click(newestFirst);
+    const oldestFirst = await screen.findByRole('button', { name: 'Oldest first, switch to Newest first' });
+    expect(oldestFirst).toHaveTextContent('Oldest first');
     await waitFor(() => expect(api.get).toHaveBeenLastCalledWith('/applications', expect.objectContaining({ params: expect.objectContaining({ order: 'asc' }) })));
   });
 
@@ -169,7 +173,7 @@ describe('application list behaviour', () => {
       : page([{ ...application, _id: 'other' }], { totalRecords: 10, totalPages: 1, currentPage: 1 })));
     api.delete.mockResolvedValue({ data: {} });
     render(routesFor('/applications'));
-    await screen.findByText('Page 1 of 1');
+    await screen.findByText('10 applications found');
     // Move to page 2 by pretending the list has more pages.
     api.get.mockImplementation((_path, { params }) => Promise.resolve(page(
       [{ ...application, _id: `row-${params.page}` }], { totalRecords: 11, totalPages: 2, currentPage: params.page },
@@ -193,21 +197,29 @@ describe('application list behaviour', () => {
     expect((await screen.findAllByRole('link', { name: 'Northstar Labs' })).length).toBeGreaterThan(0);
   });
 
-  it('shows the first-run empty state with a link to add an application', async () => {
+  it('shows a first-run message with a link to add an application, and no search or filters yet', async () => {
     api.get.mockResolvedValue(page([], { totalPages: 0 }));
     render(routesFor('/applications'));
     expect(await screen.findByRole('heading', { name: 'Your list is ready' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Add an application/ })).toHaveAttribute('href', '/applications/new');
+    expect(screen.getByRole('link', { name: 'Add an application' })).toHaveAttribute('href', '/applications/new');
+    expect(screen.queryByRole('search')).not.toBeInTheDocument();
   });
 
-  it('offers to clear filters when a search matches nothing', async () => {
-    api.get.mockResolvedValue(page([], { totalPages: 0 }));
+  it('offers to clear filters when a search matches nothing, and brings the list back', async () => {
+    let showAll;
+    api.get.mockResolvedValueOnce(page([application]));
+    api.get.mockResolvedValueOnce(page([], { totalPages: 0 }));
+    api.get.mockImplementationOnce(() => new Promise((resolve) => { showAll = resolve; }));
     render(routesFor('/applications'));
-    await screen.findByRole('heading', { name: 'Your list is ready' });
+    await screen.findByText('1 application found');
     fireEvent.change(screen.getByLabelText('Search company or role'), { target: { value: 'zzz' } });
     expect(await screen.findByRole('heading', { name: 'No matching applications' })).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole('button', { name: /Clear/ })[0]);
-    expect(await screen.findByRole('heading', { name: 'Your list is ready' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(await screen.findByText('Updating your list…')).toBeInTheDocument();
+    // The list is on its way, so the page must not claim for a moment that there are no applications.
+    expect(screen.queryByRole('heading', { name: 'Your list is ready' })).not.toBeInTheDocument();
+    await act(async () => { showAll(page([application])); });
+    expect(await screen.findByText('1 application found')).toBeInTheDocument();
   });
 });
 
@@ -241,7 +253,7 @@ describe('creating, editing and updating an application', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save application' }));
     expect(await screen.findByText('Enter the company name.')).toBeInTheDocument();
     expect(screen.getByText('Enter the position or role.')).toBeInTheDocument();
-    expect(screen.getByText('Enter a valid HTTP or HTTPS URL.')).toBeInTheDocument();
+    expect(screen.getByText('Enter a full link that starts with https:// or http://.')).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
   });
 

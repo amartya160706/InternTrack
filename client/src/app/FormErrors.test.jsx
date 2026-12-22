@@ -20,6 +20,7 @@ const forms = [
   },
   {
     name: 'registration', submit: 'Create account', ui: <AuthProvider><RegisterPage /></AuthProvider>,
+    hints: { Password: 'At least 10 characters.' },
     errors: {
       'Full name': 'Enter your full name.', 'Email address': 'Enter a valid email address.',
       Password: 'Use at least 10 characters.', 'Confirm password': 'Confirm your password.',
@@ -31,14 +32,15 @@ const forms = [
   },
 ];
 
-describe.each(forms)('$name form errors', ({ ui, submit, errors }) => {
+describe.each(forms)('$name form errors', ({ ui, submit, errors, hints = {} }) => {
   it('reads each message together with its field, and only while there is an error', async () => {
     render(<MemoryRouter>{ui}</MemoryRouter>);
-    const fields = Object.entries(errors).map(([label, message]) => ({ field: screen.getByLabelText(label), message }));
-    for (const { field } of fields) {
+    const fields = Object.entries(errors).map(([label, message]) => ({ field: screen.getByLabelText(label), message, hint: hints[label] }));
+    for (const { field, hint } of fields) {
       expect(field).toBeRequired();
       expect(field).toHaveAttribute('aria-invalid', 'false');
-      expect(field).not.toHaveAttribute('aria-describedby');
+      if (hint) expect(field).toHaveAccessibleDescription(hint);
+      else expect(field).not.toHaveAttribute('aria-describedby');
     }
 
     fireEvent.click(screen.getByRole('button', { name: submit }));

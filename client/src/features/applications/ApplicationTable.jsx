@@ -1,39 +1,85 @@
-import { useState } from 'react';
-import { ArrowUpRight, Building2, CalendarDays, Pencil, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Eye, Pencil, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import api from '../../lib/api.js';
-import { formatApplicationDate, formatDate } from '../../lib/format.js';
-import { getErrorMessage } from '../../lib/format.js';
-import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
+import IconButton from '../../components/common/IconButton.jsx';
+import Monogram from '../../components/common/Monogram.jsx';
 import StatusBadge from '../../components/common/StatusBadge.jsx';
+import { applicationDay, formatApplicationDate, formatDate, formatDaysAgo } from '../../lib/format.js';
 
-function ApplicationCard({ application, onEdit, onDelete }) {
-  return <article className="application-card"><div className="application-card-head"><div className="company-monogram">{application.companyName?.slice(0, 1)?.toUpperCase() || 'C'}</div><div className="application-card-title"><Link to={`/applications/${application._id}`}>{application.companyName}</Link><span>{application.role}</span></div><StatusBadge status={application.status} /></div><div className="application-card-date"><CalendarDays size={15} /> Applied {formatApplicationDate(application.applicationDate)}</div><div className="application-card-actions"><Link className="button button-quiet button-small" to={`/applications/${application._id}`}><ArrowUpRight size={15} /> Details</Link><button className="button button-quiet button-small" type="button" onClick={() => onEdit(application)}><Pencil size={15} /> Edit</button><button className="icon-button danger-icon" type="button" aria-label={`Delete ${application.companyName} application`} onClick={() => onDelete(application)}><Trash2 size={16} /></button></div></article>;
+function SortHeader({ field, filters, onSort, children }) {
+  const active = filters.sortBy === field;
+  const Icon = !active ? ArrowUpDown : filters.order === 'asc' ? ArrowUp : ArrowDown;
+  return (
+    <th scope="col" aria-sort={active ? (filters.order === 'asc' ? 'ascending' : 'descending') : undefined}>
+      <button className="sort-header" type="button" onClick={() => onSort(field)}>{children}<Icon size={14} aria-hidden="true" /></button>
+    </th>
+  );
 }
 
-export default function ApplicationTable({ applications, onDeleted, onEdit }) {
-  const [pendingDelete, setPendingDelete] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+function Company({ application, listPath }) {
+  return (
+    <div className="company-cell">
+      <Monogram name={application.companyName} />
+      <div className="company-role">
+        <Link to={`/applications/${application._id}`} state={{ list: listPath }}>{application.companyName}</Link>
+        <span>{application.role}</span>
+      </div>
+    </div>
+  );
+}
 
-  async function confirmDelete() {
-    setBusy(true);
-    setError('');
-    try {
-      await api.delete(`/applications/${pendingDelete._id}`);
-      setPendingDelete(null);
-      onDeleted(pendingDelete);
-    } catch (requestError) {
-      setError(getErrorMessage(requestError, 'Could not delete this application.'));
-    } finally {
-      setBusy(false);
-    }
-  }
+function DateWithAge({ date, day }) {
+  return <><span className="date">{date}</span><span className="date-age">{formatDaysAgo(day)}</span></>;
+}
 
-  return <>
-    {error && <div className="form-alert table-alert" role="alert">{error}</div>}
-    <div className="application-table-wrap"><table className="application-table"><thead><tr><th>Company &amp; role</th><th>Status</th><th>Applied</th><th>Updated</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>{applications.map((application) => <tr key={application._id}><td><div className="table-company"><div className="company-monogram"><Building2 size={17} /></div><div><Link to={`/applications/${application._id}`} className="company-name">{application.companyName}</Link><span>{application.role}</span></div></div></td><td><StatusBadge status={application.status} /></td><td>{formatApplicationDate(application.applicationDate)}</td><td>{formatDate(application.updatedAt)}</td><td><div className="row-actions"><Link className="icon-button" to={`/applications/${application._id}`} aria-label={`View ${application.companyName} details`}><ArrowUpRight size={16} /></Link><button className="icon-button" type="button" aria-label={`Edit ${application.companyName}`} onClick={() => onEdit(application)}><Pencil size={15} /></button><button className="icon-button danger-icon" type="button" aria-label={`Delete ${application.companyName}`} onClick={() => setPendingDelete(application)}><Trash2 size={15} /></button></div></td></tr>)}</tbody></table></div>
-    <div className="application-card-list">{applications.map((application) => <ApplicationCard key={application._id} application={application} onEdit={onEdit} onDelete={setPendingDelete} />)}</div>
-    {pendingDelete && <ConfirmDialog title="Delete this application?" message={`This will permanently remove the ${pendingDelete.role} application at ${pendingDelete.companyName}.`} busy={busy} onCancel={() => setPendingDelete(null)} onConfirm={confirmDelete} />}
-  </>;
+function RowActions({ application, listPath, onDelete }) {
+  const { _id: id, companyName } = application;
+  return (
+    <div className="row-actions">
+      <IconButton to={`/applications/${id}`} state={{ list: listPath }} label={`View ${companyName} details`} tooltip="View"><Eye size={17} /></IconButton>
+      <IconButton to={`/applications/${id}/edit`} state={{ list: listPath }} label={`Edit ${companyName}`} tooltip="Edit"><Pencil size={16} /></IconButton>
+      <IconButton danger label={`Delete ${companyName}`} tooltip="Delete" onClick={() => onDelete(application)}><Trash2 size={16} /></IconButton>
+    </div>
+  );
+}
+
+/** The list as a table on larger screens and as cards on phones. The stylesheet shows one of the two. */
+export default function ApplicationTable({ applications, filters, listPath, onSort, onDelete }) {
+  return (
+    <>
+      <div className="application-table-wrap">
+        <table className="application-table">
+          <thead>
+            <tr>
+              <SortHeader field="companyName" filters={filters} onSort={onSort}>Company and role</SortHeader>
+              <th scope="col">Status</th>
+              <SortHeader field="applicationDate" filters={filters} onSort={onSort}>Applied on</SortHeader>
+              <SortHeader field="updatedAt" filters={filters} onSort={onSort}>Last updated</SortHeader>
+              <th scope="col"><span className="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {applications.map((application) => (
+              <tr key={application._id}>
+                <td><Company application={application} listPath={listPath} /></td>
+                <td><StatusBadge status={application.status} /></td>
+                <td><DateWithAge date={formatApplicationDate(application.applicationDate)} day={applicationDay(application.applicationDate)} /></td>
+                <td><DateWithAge date={formatDate(application.updatedAt)} day={application.updatedAt} /></td>
+                <td><RowActions application={application} listPath={listPath} onDelete={onDelete} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <ul className="application-cards">
+        {applications.map((application) => (
+          <li key={application._id}>
+            <Company application={application} listPath={listPath} />
+            <StatusBadge status={application.status} />
+            <p>Applied {formatApplicationDate(application.applicationDate)}<br />Updated {formatDate(application.updatedAt)}</p>
+            <RowActions application={application} listPath={listPath} onDelete={onDelete} />
+          </li>
+        ))}
+      </ul>
+    </>
+  );
 }

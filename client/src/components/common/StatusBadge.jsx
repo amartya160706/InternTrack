@@ -1,11 +1,5 @@
-const statusClass = {
-  Applied: 'status-applied',
-  Assessment: 'status-assessment',
-  Interview: 'status-interview',
-  Offered: 'status-offered',
-  Rejected: 'status-rejected',
-};
+import StageGlyph from './StageGlyph.jsx';
 
-export default function StatusBadge({ status }) {
-  return <span className={`status-badge ${statusClass[status] || ''}`}>{status || 'Applied'}</span>;
+export default function StatusBadge({ status = 'Applied' }) {
+  return <span className="status-badge" data-status={status}><StageGlyph status={status} />{status}</span>;
 }

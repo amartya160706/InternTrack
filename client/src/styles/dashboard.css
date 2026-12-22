@@ -1,0 +1,314 @@
+/* Dashboard: welcome panel with key figures, pipeline and recent applications. */
+
+.welcome {
+  --focus-color: var(--focus-color-inverse);
+  margin-bottom: var(--space-5);
+  border-radius: var(--radius-lg);
+  color: var(--color-on-inverse-text);
+  background: var(--color-inverse);
+}
+
+.welcome-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding: var(--space-6) var(--space-8);
+}
+
+.welcome h1 {
+  color: var(--color-on-inverse);
+}
+
+.welcome-intro p {
+  margin-top: var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.welcome-actions {
+  display: flex;
+  flex: none;
+  gap: var(--space-3);
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 0 var(--space-8);
+  border-top: 1px solid var(--color-inverse-line);
+}
+
+.figure {
+  padding: var(--space-5) var(--space-5) var(--space-6) 0;
+}
+
+.figure:not(:first-child) {
+  padding-left: var(--space-5);
+  border-left: 1px solid var(--color-inverse-line);
+}
+
+.figure dt {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.figure-value {
+  min-height: 2.75rem;
+  margin: var(--space-1) 0;
+  color: var(--color-on-inverse);
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
+}
+
+.figure-value .skeleton {
+  width: 3rem;
+  height: 2.25rem;
+  background: var(--color-inverse-line);
+}
+
+.figure-note {
+  color: var(--color-on-inverse-muted);
+  font-size: var(--text-xs);
+}
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(17rem, 5fr) minmax(0, 8fr);
+  gap: var(--space-5);
+}
+
+.skeleton-card {
+  height: 24rem;
+}
+
+/* ---------- Pipeline ---------- */
+.pipeline {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-5) var(--space-3) var(--space-3);
+}
+
+.pipeline .card-header {
+  padding: 0 var(--space-3);
+}
+
+.pipeline-bar {
+  display: flex;
+  gap: 2px;
+  height: 0.625rem;
+  margin: var(--space-5) var(--space-3) var(--space-3);
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+}
+
+.pipeline-bar:empty {
+  background: var(--color-line);
+}
+
+.pipeline-bar span {
+  min-width: 0.375rem;
+  flex-basis: 0;
+  background: var(--status-mark);
+  transition: opacity var(--duration-fast) var(--ease);
+  forced-color-adjust: none;
+}
+
+.pipeline-bar span[data-faded='true'] {
+  opacity: 0.25;
+}
+
+/* The rows share the height that is left, so the card ends level with the one beside it. */
+.pipeline-list {
+  display: grid;
+  flex: 1;
+}
+
+.pipeline-list a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 100%;
+  min-height: 3rem;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  transition: background-color var(--duration-fast) var(--ease);
+}
+
+.pipeline-list a:hover {
+  background: var(--color-surface-hover);
+}
+
+/* "Rejected" is not a further step, so a line sets it apart from the four stages. */
+.pipeline-list li:last-child {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: var(--border);
+}
+
+.pipeline-name {
+  flex: 1;
+  color: var(--color-ink);
+  font-weight: var(--weight-medium);
+}
+
+.pipeline-list strong {
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+.pipeline-share {
+  width: 2.75rem;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.pipeline-list a > svg:last-child {
+  color: var(--color-line-strong);
+  transition: transform var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
+}
+
+.pipeline-list a:hover > svg:last-child {
+  color: var(--color-primary);
+  transform: translateX(2px);
+}
+
+/* ---------- Recent applications ---------- */
+.recent {
+  container-type: inline-size;
+  padding: var(--space-5) var(--space-3) var(--space-3);
+}
+
+.recent .card-header {
+  margin-bottom: var(--space-3);
+  padding: 0 var(--space-3);
+}
+
+.link-arrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  border-radius: var(--radius-sm);
+  color: var(--color-primary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.link-arrow svg {
+  transition: transform var(--duration-fast) var(--ease);
+}
+
+.link-arrow:hover {
+  color: var(--color-primary-hover);
+}
+
+.link-arrow:hover svg {
+  transform: translateX(2px);
+}
+
+.recent-list li:not(:first-child) {
+  border-top: var(--border);
+}
+
+.recent-list a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 7.5rem 6.25rem;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 4rem;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  transition: background-color var(--duration-fast) var(--ease);
+}
+
+.recent-list a:hover {
+  background: var(--color-surface-hover);
+}
+
+.recent-list .status-badge {
+  justify-self: start;
+}
+
+.recent-date {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* This list follows the width of its card, not of the window: the sidebar and the pipeline take room as well. */
+@container (max-width: 32rem) {
+  .recent-list a {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: var(--space-1);
+  }
+
+  .recent-list .monogram,
+  .recent-list .company-role {
+    grid-row: span 2;
+  }
+
+  .recent-list .status-badge {
+    justify-self: end;
+  }
+
+  .recent-date {
+    grid-column: 3;
+  }
+}
+
+@media (max-width: 64rem) {
+  .welcome-intro {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 45rem) {
+  .welcome-intro {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .welcome-actions {
+    flex-wrap: wrap;
+  }
+
+  .welcome-actions .button {
+    flex: 1;
+    padding: 0 var(--space-3);
+  }
+
+  .figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0;
+  }
+
+  .figure,
+  .figure:not(:first-child) {
+    padding: var(--space-4);
+  }
+
+  .figure:nth-child(odd) {
+    border-left: 0;
+  }
+
+  .figure:nth-child(n + 3) {
+    border-top: 1px solid var(--color-inverse-line);
+  }
+
+  .dashboard-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pipeline,
+  .recent {
+    padding-inline: var(--space-1);
+  }
+}

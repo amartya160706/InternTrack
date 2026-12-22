@@ -1,0 +1,574 @@
+/* Applications: list, details and form. */
+
+/* ---------- Search, filters and sorting ---------- */
+.application-list {
+  container-type: inline-size;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-5) var(--space-5) var(--space-2);
+}
+
+.search-box {
+  flex: 1;
+  min-width: 12rem;
+}
+
+.search-box input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* The search has a row of its own when the card, not the window, is too narrow for one row: the sidebar takes room too. */
+@container (max-width: 50rem) {
+  .search-box {
+    flex-basis: 100%;
+  }
+}
+
+.filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.filter select {
+  width: auto;
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+}
+
+.filter select[data-active='true'] {
+  border-color: var(--color-primary);
+  color: var(--color-primary-hover);
+  background: var(--color-primary-soft);
+}
+
+.filter-order {
+  min-width: 8.75rem;
+  margin-left: calc(var(--space-2) * -1);
+}
+
+.list-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-5);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+/* The current rows stay readable, slightly faded, while the next ones load. */
+.list-content {
+  transition: opacity var(--duration-fast) var(--ease);
+}
+
+.list-content[data-refreshing='true'] {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.list-message {
+  padding: 0 var(--space-5) var(--space-5);
+}
+
+.list-skeleton {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-6);
+}
+
+.list-skeleton .skeleton {
+  height: 2.75rem;
+}
+
+/* ---------- Table ---------- */
+.application-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.application-table th {
+  height: 2.5rem;
+  padding: 0 var(--space-3);
+  border-block: var(--border);
+  color: var(--color-muted);
+  background: var(--color-surface-sunken);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.application-table td {
+  height: 4.25rem;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--border);
+  white-space: nowrap;
+}
+
+.application-table th:first-child,
+.application-table td:first-child {
+  padding-left: var(--space-5);
+}
+
+.application-table th:last-child,
+.application-table td:last-child {
+  padding-right: var(--space-3);
+}
+
+/* The first column takes 40%, or what the others leave, so a long name never pushes them out. */
+.application-table th:first-child {
+  width: 40%;
+}
+
+.application-table td:first-child {
+  max-width: 0;
+}
+
+.application-table tbody tr {
+  transition: background-color var(--duration-fast) var(--ease);
+}
+
+.application-table tbody tr:hover {
+  background: var(--color-surface-sunken);
+}
+
+.application-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.sort-header {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 1.75rem;
+  border-radius: var(--radius-sm);
+}
+
+.sort-header svg {
+  opacity: 0.55;
+}
+
+.sort-header:hover,
+[aria-sort] .sort-header {
+  color: var(--color-ink);
+}
+
+.sort-header:hover svg,
+[aria-sort] .sort-header svg {
+  opacity: 1;
+}
+
+[aria-sort] .sort-header svg {
+  color: var(--color-primary);
+}
+
+.company-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.company-role {
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+  line-height: var(--leading-snug);
+}
+
+/* A long name or role may use up to three lines. After that it ends with an ellipsis. */
+.company-role > * {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.company-role > :first-child {
+  color: var(--color-ink);
+  font-weight: var(--weight-semibold);
+}
+
+.company-role > a:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.company-role > :last-child:not(:first-child) {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.date {
+  display: block;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.date-age {
+  display: block;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+
+.row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+/* ---------- Cards that replace the table on phones ---------- */
+.application-cards {
+  display: none;
+}
+
+/* ---------- Pagination ---------- */
+.pagination {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-top: var(--border);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.pagination p {
+  margin-right: auto;
+}
+
+/* ---------- Details ---------- */
+.detail-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.detail-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.detail-heading p {
+  margin-top: var(--space-1);
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+
+.detail-actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.detail-progress {
+  display: grid;
+  gap: var(--space-6);
+  padding: var(--space-5) var(--space-6) var(--space-6);
+}
+
+.detail-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.detail-status .filter {
+  margin-left: auto;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+  margin-top: var(--space-5);
+}
+
+/* The facts come first in the document, so they also come first where everything is stacked. */
+.detail-facts {
+  grid-area: 1 / 2;
+}
+
+.detail-main {
+  display: grid;
+  grid-area: 1 / 1;
+  gap: var(--space-5);
+}
+
+.detail-text,
+.detail-facts {
+  padding: var(--space-5) var(--space-6) var(--space-6);
+}
+
+.detail-text p {
+  max-width: 46rem;
+  margin-top: var(--space-3);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.detail-text .detail-empty {
+  color: var(--color-muted);
+}
+
+.detail-facts dl {
+  margin-top: var(--space-2);
+}
+
+.detail-facts dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+}
+
+.detail-facts dl > div:not(:first-child) {
+  border-top: var(--border);
+}
+
+.detail-facts dl > div:last-child {
+  padding-bottom: 0;
+}
+
+.detail-facts dt {
+  color: var(--color-muted);
+}
+
+.detail-facts dd {
+  color: var(--color-ink);
+  font-weight: var(--weight-medium);
+  text-align: right;
+}
+
+.detail-facts .date-age {
+  font-weight: var(--weight-regular);
+}
+
+.detail-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* ---------- Form ---------- */
+.required-note {
+  flex: none;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.form-section {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  gap: var(--space-5) var(--space-8);
+  padding: var(--space-6);
+}
+
+.form-section:not(:first-child) {
+  border-top: var(--border);
+}
+
+.form-section-intro p {
+  margin-top: var(--space-1);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.form-section-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+.field-wide {
+  grid-column: 1 / -1;
+}
+
+.form-footer {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-6);
+  border-top: var(--border);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  background: var(--color-surface-sunken);
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+@media (max-width: 64rem) {
+  .application-table th,
+  .application-table td {
+    padding-inline: var(--space-2);
+  }
+
+  .detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .detail-facts,
+  .detail-main {
+    grid-area: auto;
+  }
+
+  .detail-facts dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+    gap: var(--space-4);
+    margin-top: var(--space-4);
+  }
+
+  .detail-facts dl > div,
+  .detail-facts dl > div:not(:first-child) {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  .detail-facts dd {
+    text-align: left;
+  }
+
+  .form-section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 45rem) {
+  /* The status has a row of its own. The sort direction shares one with its field while both fit. */
+  .filters {
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+
+  .search-box + .filter {
+    flex-basis: 100%;
+  }
+
+  .filter {
+    display: grid;
+    flex: 1 1 9rem;
+    gap: var(--space-1);
+  }
+
+  .filter select {
+    width: 100%;
+    font-size: var(--text-lg);
+  }
+
+  .filter-order {
+    flex: 1 0 auto;
+    align-self: flex-end;
+    min-width: 0;
+    margin: 0;
+    padding-inline: var(--space-3);
+  }
+
+  .list-summary {
+    padding-inline: var(--space-4);
+  }
+
+  .application-table-wrap {
+    display: none;
+  }
+
+  .application-cards {
+    display: block;
+  }
+
+  .application-cards li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-4) var(--space-3);
+    border-top: var(--border);
+  }
+
+  /* 8rem is room for the longest badge. It moves below the company only when that would get less than 10.5rem. */
+  .application-cards .company-cell {
+    flex: 1 1 max(10.5rem, 100% - 8rem);
+  }
+
+  /* Lines the last icon up with the badge above it, not the edge of its larger touch area. */
+  .application-cards .row-actions {
+    margin-right: calc(var(--space-3) * -1);
+  }
+
+  .application-cards p {
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pagination {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding: var(--space-4);
+  }
+
+  .pagination p {
+    flex-basis: 100%;
+    text-align: center;
+  }
+
+  .detail-header {
+    flex-wrap: wrap;
+  }
+
+  .detail-actions {
+    flex-basis: 100%;
+  }
+
+  .detail-actions .button {
+    flex: 1;
+  }
+
+  .detail-progress,
+  .detail-text,
+  .detail-facts,
+  .form-section {
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .detail-status {
+    flex-wrap: wrap;
+  }
+
+  .detail-status .filter {
+    flex-basis: 100%;
+  }
+
+  .form-section-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .form-footer {
+    padding: var(--space-4);
+  }
+
+  .form-actions .button {
+    flex: 1;
+  }
+}

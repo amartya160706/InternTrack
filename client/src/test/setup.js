@@ -4,11 +4,5 @@ import { afterEach } from 'vitest';
 
 afterEach(cleanup);
 
-if (!globalThis.ResizeObserver) {
-  globalThis.ResizeObserver = class ResizeObserver {
-    constructor(callback) { this.callback = callback; }
-    observe(target) { this.callback([{ target, contentRect: { width: 600, height: 320 } }]); }
-    unobserve() {}
-    disconnect() {}
-  };
-}
+// jsdom has no layout, so it does not implement scrolling.
+window.scrollTo = () => {};

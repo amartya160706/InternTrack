@@ -1,78 +1,115 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, ClipboardList, Plus } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Plus } from 'lucide-react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import api from '../lib/api.js';
-import { getErrorMessage } from '../lib/format.js';
+import { countOf, getErrorMessage } from '../lib/format.js';
+import Alert from '../components/common/Alert.jsx';
+import EmptyState from '../components/common/EmptyState.jsx';
+import LoadingState from '../components/common/LoadingState.jsx';
+import PageHeader from '../components/common/PageHeader.jsx';
 import ApplicationFilters from '../features/applications/ApplicationFilters.jsx';
 import ApplicationTable from '../features/applications/ApplicationTable.jsx';
-import LoadingState from '../components/common/LoadingState.jsx';
+import DeleteApplicationDialog from '../features/applications/DeleteApplicationDialog.jsx';
+import Pagination from '../features/applications/Pagination.jsx';
+import { readListFilters, sortChange, toListParams } from '../features/applications/listFilters.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
+import useRouteNotice from '../hooks/useRouteNotice.js';
+import useScrollMemory from '../hooks/useScrollMemory.js';
+
+const PAGE_SIZE = 10;
+
+function ListSkeleton() {
+  return <div className="list-skeleton">{Array.from({ length: 6 }, (_, index) => <span key={index} className="skeleton" />)}</div>;
+}
 
 export default function ApplicationsPage() {
   useDocumentTitle('Applications');
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
-  const [sortBy, setSortBy] = useState('applicationDate');
-  const [order, setOrder] = useState('desc');
-  const [page, setPage] = useState(1);
-  const [result, setResult] = useState({ applications: [], pagination: { totalRecords: 0, totalPages: 0, currentPage: 1, limit: 10 } });
+  const { pathname, search: address } = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filters = readListFilters(searchParams);
+  const { search, status, sortBy, order, page } = filters;
+  const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const hasLoaded = useRef(false);
   const [error, setError] = useState('');
-  const [retry, setRetry] = useState(0);
-  const [notice, setNotice] = useState('');
-  const location = useLocation();
-  const navigate = useNavigate();
+  const [attempt, setAttempt] = useState(0);
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [notice, setNotice] = useRouteNotice();
+  useScrollMemory(Boolean(result));
 
-  useEffect(() => {
-    if (location.state?.notice) {
-      setNotice(location.state.notice);
-      navigate(location.pathname, { replace: true, state: null });
-    }
-  }, [location.pathname, location.state, navigate]);
+  // The filters live in the address, so Back, reload and a copied link all show the same list.
+  // Every change starts again at page 1, unless it is a change of page.
+  const changeFilters = useCallback((changes, { replace = true } = {}) => {
+    setSearchParams((params) => toListParams({ ...readListFilters(params), page: 1, ...changes }), { replace });
+  }, [setSearchParams]);
 
   useEffect(() => {
     const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      // First load shows a spinner; later loads keep the current rows on screen (dimmed) so typing in the search box does not flash.
-      setLoading(!hasLoaded.current);
-      setRefreshing(hasLoaded.current);
-      setError('');
-      try {
-        const { data } = await api.get('/applications', {
-          params: { search: search || undefined, status: status || undefined, sortBy, order, page, limit: 10 },
-          signal: controller.signal,
-        });
-        setResult(data);
-        hasLoaded.current = true;
-      } catch (requestError) {
-        if (requestError.code !== 'ERR_CANCELED') setError(getErrorMessage(requestError, 'Could not load applications.'));
-      } finally {
-        if (!controller.signal.aborted) { setLoading(false); setRefreshing(false); }
-      }
-    }, 180);
-    return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [search, status, sortBy, order, page, retry]);
+    setLoading(true);
+    setError('');
+    api.get('/applications', {
+      params: { search: search || undefined, status: status || undefined, sortBy, order, page, limit: PAGE_SIZE },
+      signal: controller.signal,
+    })
+      .then(({ data }) => {
+        const { totalPages } = data.pagination;
+        // An old link can point past the last page. Show the last page instead of an empty one.
+        if (totalPages > 0 && page > totalPages) changeFilters({ page: totalPages });
+        else setResult({ ...data, filtered: Boolean(search || status) });
+      })
+      .catch((requestError) => { if (requestError.code !== 'ERR_CANCELED') setError(getErrorMessage(requestError, 'Could not load applications.')); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [search, status, sortBy, order, page, attempt, changeFilters]);
 
-  const hasFilters = Boolean(search || status || sortBy !== 'applicationDate' || order !== 'desc');
-  function clearFilters() {
-    setSearch(''); setStatus(''); setSortBy('applicationDate'); setOrder('desc'); setPage(1);
+  function afterDelete(application) {
+    setPendingDelete(null);
+    setNotice(`${application.companyName} application deleted.`);
+    // Deleting the only row on a later page would leave an empty page, so step back instead.
+    if (result.applications.length === 1 && page > 1) changeFilters({ page: page - 1 });
+    else setAttempt((value) => value + 1);
   }
 
-  return <div className="page-content applications-content">
-    {notice && <div className="success-alert" role="status">{notice}<button type="button" aria-label="Dismiss notification" onClick={() => setNotice('')}>×</button></div>}
-    <div className="page-intro applications-intro"><div><p className="welcome-eyebrow">YOUR OPPORTUNITIES</p><h2>Every application, organized.</h2><p>Keep the details close and the next step clear.</p></div><Link to="/applications/new" className="button button-primary"><Plus size={17} /> Add application</Link></div>
-    <ApplicationFilters search={search} status={status} sortBy={sortBy} order={order} onSearch={(value) => { setSearch(value); setPage(1); }} onStatus={(value) => { setStatus(value); setPage(1); }} onSort={(value) => { setSortBy(value); setPage(1); }} onOrder={() => { setOrder((value) => value === 'desc' ? 'asc' : 'desc'); setPage(1); }} onClear={clearFilters} />
-    <section className={`surface-card list-card${refreshing ? ' is-refreshing' : ''}`} aria-busy={refreshing}>
-      <div className="list-heading"><div><h2>Applications</h2><p aria-live="polite">{loading || refreshing ? 'Updating your list…' : `${result.pagination.totalRecords} application${result.pagination.totalRecords === 1 ? '' : 's'} found`}</p></div></div>
-      {loading ? <LoadingState label="Loading applications…" /> : error ? <div className="inline-error" role="alert"><p>{error}</p><button className="button button-quiet" type="button" onClick={() => setRetry((value) => value + 1)}>Try again</button></div> : result.applications.length ? <ApplicationTable applications={result.applications} onEdit={(application) => navigate(`/applications/${application._id}/edit`)} onDeleted={(application) => {
-          setNotice(`${application.companyName} application deleted.`);
-          // Deleting the only row on a later page would leave an empty page, so step back instead.
-          if (result.applications.length === 1 && page > 1) setPage((value) => value - 1);
-          else setRetry((value) => value + 1);
-        }} /> : <div className="empty-state"><span className="empty-state-icon"><ClipboardList size={23} /></span><h3>{hasFilters ? 'No matching applications' : 'Your list is ready'}</h3><p>{hasFilters ? 'Try adjusting your search or filters.' : 'Add your first internship application to start tracking your progress.'}</p>{hasFilters ? <button className="button button-quiet" type="button" onClick={clearFilters}>Clear filters</button> : <Link className="button button-primary" to="/applications/new"><Plus size={17} /> Add an application</Link>}</div>}
-      {!loading && !error && result.applications.length > 0 && <div className="pagination-bar"><span>Page {result.pagination.currentPage} of {Math.max(result.pagination.totalPages, 1)}</span><div><button type="button" className="button button-quiet button-small" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}><ChevronLeft size={16} /> Previous</button><button type="button" className="button button-quiet button-small" disabled={page >= result.pagination.totalPages} onClick={() => setPage((value) => value + 1)}>Next <ChevronRight size={16} /></button></div></div>}
-    </section>
-  </div>;
+  const changed = toListParams({ ...filters, page: 1 }).toString() !== '';
+  const hasRows = Boolean(result?.applications.length);
+  // Without a single application there is nothing to search, filter or sort yet.
+  const nothingYet = Boolean(result) && !error && !hasRows && !result.filtered;
+  const clearFilters = () => setSearchParams({}, { replace: true });
+
+  const summary = loading || !result ? 'Updating your list…' : `${countOf(result.pagination.totalRecords, 'application')} found`;
+
+  let content;
+  if (error) {
+    content = <div className="list-message"><Alert tone="error" action={<button className="button button-secondary button-small" type="button" onClick={() => setAttempt((value) => value + 1)}>Try again</button>}>{error}</Alert></div>;
+  } else if (!result) {
+    content = <LoadingState label="Loading applications…" skeleton={<ListSkeleton />} />;
+  } else if (hasRows) {
+    content = <>
+      <ApplicationTable applications={result.applications} filters={filters} listPath={`${pathname}${address}`} onSort={(field) => changeFilters(sortChange(filters, field))} onDelete={setPendingDelete} />
+      <Pagination pagination={result.pagination} onPage={(next) => changeFilters({ page: next }, { replace: false })} />
+    </>;
+  } else if (!nothingYet) {
+    content = <EmptyState title="No matching applications" actions={<button className="button button-secondary" type="button" onClick={clearFilters}>Clear filters</button>}>Nothing fits this search and status. Try fewer letters or another status.</EmptyState>;
+  } else {
+    content = <EmptyState title="Your list is ready" actions={<Link className="button button-primary" to="/applications/new"><Plus size={18} aria-hidden="true" />Add an application</Link>}>Add the first role you applied for. You can update its status as you hear back.</EmptyState>;
+  }
+
+  return (
+    <>
+      <PageHeader title="Applications" description="Every role you’ve applied for, with where it stands now.">
+        <Link className="button button-primary" to="/applications/new"><Plus size={18} aria-hidden="true" />Add application</Link>
+      </PageHeader>
+      {notice && <Alert tone="success" className="page-alert" onDismiss={() => setNotice('')}>{notice}</Alert>}
+      <section className="card application-list" aria-label="Application list" aria-busy={loading}>
+        {!nothingYet && <>
+          <ApplicationFilters filters={filters} onChange={changeFilters} />
+          <div className="list-summary">
+            <p aria-live="polite">{error ? '' : summary}</p>
+            {changed && hasRows && <button className="link" type="button" onClick={clearFilters}>Clear filters</button>}
+          </div>
+        </>}
+        <div className="list-content" data-refreshing={loading && Boolean(result)}>{content}</div>
+      </section>
+      {pendingDelete && <DeleteApplicationDialog application={pendingDelete} onCancel={() => setPendingDelete(null)} onDeleted={afterDelete} />}
+    </>
+  );
 }

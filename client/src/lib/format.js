@@ -4,12 +4,36 @@ export function formatDate(value, options = { year: 'numeric', month: 'short', d
   return Number.isNaN(date.valueOf()) ? '—' : new Intl.DateTimeFormat(undefined, options).format(date);
 }
 
-export function formatApplicationDate(value, options = { year: 'numeric', month: 'short', day: 'numeric' }) {
+/** An application date is a calendar day stored as midnight UTC. This is the same day in the reader's time zone. */
+export function applicationDay(value) {
   const dateValue = applicationDateInputValue(value);
-  if (!dateValue) return '—';
+  if (!dateValue) return null;
   const [year, month, day] = dateValue.split('-').map(Number);
-  const date = new Date(year, month - 1, day);
-  return Number.isNaN(date.valueOf()) ? '—' : new Intl.DateTimeFormat(undefined, options).format(date);
+  return new Date(year, month - 1, day);
+}
+
+export function formatApplicationDate(value, options) {
+  return formatDate(applicationDay(value), options);
+}
+
+/** How long ago a day was, in words: "today", "yesterday", "8 days ago", "3 weeks ago", "2 months ago". */
+export function formatDaysAgo(value, now = new Date()) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.valueOf())) return '';
+  const midnight = (day) => new Date(day.getFullYear(), day.getMonth(), day.getDate()).valueOf();
+  // Rounding absorbs the hour that a change to or from summer time adds or removes.
+  const days = Math.round((midnight(date) - midnight(now)) / 86_400_000);
+  const words = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+  if (Math.abs(days) < 14) return words.format(days, 'day');
+  if (Math.abs(days) < 60) return words.format(Math.round(days / 7), 'week');
+  if (Math.abs(days) < 365) return words.format(Math.round(days / 30.4), 'month');
+  return words.format(Math.round(days / 365), 'year');
+}
+
+/** "1 application", "13 applications". */
+export function countOf(count, noun) {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
 export function applicationDateInputValue(value) {

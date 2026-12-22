@@ -74,12 +74,12 @@ describe('frontend workflows', () => {
 
   it('logs out and returns the user to the login page', async () => {
     api.post.mockResolvedValue({ data: { token: 'test-session-token', user: { id: 'test-user', name: 'Morgan Student', email: 'morgan@example.com' } } });
-    api.get.mockResolvedValue({ data: { totalApplications: 0, statusCounts: { Applied: 0, Assessment: 0, Interview: 0, Offered: 0, Rejected: 0 }, recentApplications: [] } });
+    api.get.mockResolvedValue({ data: { totalApplications: 1, statusCounts: { Applied: 0, Assessment: 0, Interview: 1, Offered: 0, Rejected: 0 }, recentApplications: [application] } });
     render(<MemoryRouter initialEntries={['/login']}><App /></MemoryRouter>);
     fireEvent.change(await screen.findByLabelText('Email address'), { target: { value: 'morgan@example.com' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'correct-length-password' } });
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome back, Morgan' })).toBeInTheDocument();
     fireEvent.click((await screen.findAllByRole('button', { name: 'Log out' }))[0]);
     expect(await screen.findByLabelText('Email address')).toBeInTheDocument();
   });

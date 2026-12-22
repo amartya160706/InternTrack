@@ -1,16 +1,16 @@
 import { useState } from 'react';
-import { Eye, EyeOff, LockKeyhole, Mail, UserRound } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import api from '../lib/api.js';
 import { getErrorMessage } from '../lib/format.js';
+import Alert from '../components/common/Alert.jsx';
+import FormField from '../components/common/FormField.jsx';
+import PasswordInput from '../components/common/PasswordInput.jsx';
 import AuthPageShell from '../features/auth/AuthPageShell.jsx';
-import FieldError from '../components/common/FieldError.jsx';
-import useDocumentTitle from '../hooks/useDocumentTitle.js';
-import { fieldErrorProps } from '../lib/forms.js';
 import { useAuth } from '../features/auth/AuthContext.jsx';
 import { registerSchema } from '../features/auth/validation.js';
+import useDocumentTitle from '../hooks/useDocumentTitle.js';
 
 export default function RegisterPage() {
   useDocumentTitle('Create account');
@@ -18,12 +18,12 @@ export default function RegisterPage() {
   const [apiError, setApiError] = useState('');
   const [busy, setBusy] = useState(false);
   const { acceptSession } = useAuth();
-  const navigate = useNavigate();
   const { register, handleSubmit, formState: { errors } } = useForm({
     resolver: zodResolver(registerSchema),
     defaultValues: { name: '', email: '', password: '', confirmPassword: '' },
   });
 
+  // On success GuestRoute notices the session and opens the dashboard.
   async function onSubmit(values) {
     setBusy(true);
     setApiError('');
@@ -31,7 +31,6 @@ export default function RegisterPage() {
     try {
       const { data } = await api.post('/auth/register', payload);
       acceptSession(data);
-      navigate('/dashboard', { replace: true });
     } catch (error) {
       setApiError(getErrorMessage(error, 'We could not create your account. Please try again.'));
     } finally {
@@ -40,25 +39,26 @@ export default function RegisterPage() {
   }
 
   return (
-    <AuthPageShell eyebrow="GET STARTED" title="Create your account" description="Build a clear, calm workspace for your internship search." footer={<>Already have an account? <Link to="/login">Sign in</Link></>}>
-      <form className="auth-form auth-form-compact" onSubmit={handleSubmit(onSubmit)} noValidate>
-        {apiError && <div className="form-alert" role="alert">{apiError}</div>}
-        <label className="field-label" htmlFor="register-name">Full name</label>
-        <div className="input-wrap"><UserRound size={17} /><input id="register-name" type="text" autoComplete="name" placeholder="Your name" required {...fieldErrorProps('register-name', errors.name)} {...register('name')} /></div>
-        <FieldError fieldId="register-name">{errors.name?.message}</FieldError>
-
-        <label className="field-label" htmlFor="register-email">Email address</label>
-        <div className="input-wrap"><Mail size={17} /><input id="register-email" type="email" autoComplete="email" placeholder="you@example.com" required {...fieldErrorProps('register-email', errors.email)} {...register('email')} /></div>
-        <FieldError fieldId="register-email">{errors.email?.message}</FieldError>
-
-        <label className="field-label" htmlFor="register-password">Password</label>
-        <div className="input-wrap"><LockKeyhole size={17} /><input id="register-password" type={visible ? 'text' : 'password'} autoComplete="new-password" placeholder="At least 10 characters" required {...fieldErrorProps('register-password', errors.password)} {...register('password')} /><button className="input-action" type="button" aria-label={visible ? 'Hide password' : 'Show password'} onClick={() => setVisible((current) => !current)}>{visible ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
-        <FieldError fieldId="register-password">{errors.password?.message}</FieldError>
-
-        <label className="field-label" htmlFor="register-confirm">Confirm password</label>
-        <div className="input-wrap"><LockKeyhole size={17} /><input id="register-confirm" type={visible ? 'text' : 'password'} autoComplete="new-password" placeholder="Re-enter your password" required {...fieldErrorProps('register-confirm', errors.confirmPassword)} {...register('confirmPassword')} /></div>
-        <FieldError fieldId="register-confirm">{errors.confirmPassword?.message}</FieldError>
-        <button className="button button-primary auth-submit" type="submit" disabled={busy}>{busy ? <><span className="spinner spinner-light" /> Creating account…</> : 'Create account'}</button>
+    <AuthPageShell
+      title="Create your account"
+      description="Start tracking your applications in one place."
+      footer={<>Already have an account? <Link className="link" to="/login">Sign in</Link></>}
+    >
+      <form className="auth-form" onSubmit={handleSubmit(onSubmit)} noValidate>
+        {apiError && <Alert tone="error">{apiError}</Alert>}
+        <FormField id="register-name" label="Full name" required error={errors.name?.message}>
+          {(field) => <input className="input" type="text" autoComplete="name" {...field} {...register('name')} />}
+        </FormField>
+        <FormField id="register-email" label="Email address" required error={errors.email?.message}>
+          {(field) => <input className="input" type="email" autoComplete="email" placeholder="you@example.com" {...field} {...register('email')} />}
+        </FormField>
+        <FormField id="register-password" label="Password" required hint="At least 10 characters." error={errors.password?.message}>
+          {(field) => <PasswordInput autoComplete="new-password" visible={visible} onToggle={() => setVisible((current) => !current)} {...field} {...register('password')} />}
+        </FormField>
+        <FormField id="register-confirm" label="Confirm password" required error={errors.confirmPassword?.message}>
+          {(field) => <PasswordInput autoComplete="new-password" visible={visible} {...field} {...register('confirmPassword')} />}
+        </FormField>
+        <button className="button button-primary" type="submit" disabled={busy}>{busy ? <><span className="spinner" aria-hidden="true" />Creating account…</> : 'Create account'}</button>
       </form>
     </AuthPageShell>
   );

@@ -16,6 +16,7 @@ describe('ErrorBoundary', () => {
     window.removeEventListener('error', swallow);
     expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong');
     expect(screen.getByRole('button', { name: 'Reload the page' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Go to your dashboard' })).toHaveAttribute('href', '/dashboard');
     log.mockRestore();
   });
 

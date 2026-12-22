@@ -1,0 +1,151 @@
+/*
+ * InternTrack design tokens: the only file that holds raw colours, type sizes, radii, shadows, durations and layers.
+ * Everything else refers to these names. designSystem.test.js enforces that and checks the contrast of the pairs in use.
+ * A width or height that belongs to a single component stays with that component.
+ *
+ * Breakpoints. CSS variables do not work inside @media, so the two widths are written out in the queries:
+ *   45rem  (720px)   phone layout: cards instead of a table, single-column forms
+ *   64rem  (1024px)  tablet layout: the sidebar becomes a drawer
+ */
+:root {
+  /* ---------- Palette ---------- */
+  --navy-800: #141f3d;
+  --navy-700: #1f2c52;
+  --navy-600: #33426e;
+  --navy-200: #c3cbe0;
+  --navy-300: #9aa6c6;
+  --indigo-700: #3140a8;
+  --indigo-600: #3d4ec6;
+  --indigo-200: #c9d0f6;
+  --indigo-50: #eff1fd;
+  --gold-400: #f4b740;
+  --gold-700: #b87a0c;
+
+  /* ---------- Surfaces and lines ---------- */
+  --color-page: #f5f6fa;
+  --color-surface: #ffffff;
+  --color-surface-sunken: #f8f9fc;
+  --color-surface-hover: #f1f3f9;
+  --color-line: #e1e5ee;
+  --color-line-strong: #808aa0;
+  --color-overlay: rgb(14 23 48 / 0.55);
+  --color-inverse: var(--navy-800);
+  --color-inverse-raised: var(--navy-700);
+  --color-inverse-line: var(--navy-600);
+
+  /* ---------- Text ---------- */
+  --color-ink: #141d38;
+  --color-text: #37425c;
+  --color-muted: #58647d;
+  --color-on-inverse: #ffffff;
+  --color-on-inverse-text: var(--navy-200);
+  --color-on-inverse-muted: var(--navy-300);
+
+  /* ---------- Actions and feedback ---------- */
+  --color-primary: var(--indigo-600);
+  --color-primary-hover: var(--indigo-700);
+  --color-primary-soft: var(--indigo-50);
+  --color-primary-line: var(--indigo-200);
+  --color-on-primary: #ffffff;
+  --color-accent: var(--gold-400);
+  --color-accent-on-light: var(--gold-700);
+  --color-danger: #b3203f;
+  --color-danger-hover: #92162f;
+  --color-danger-text: #a81c3a;
+  --color-danger-soft: #fdecef;
+  --color-danger-line: #f1c3cc;
+  --color-success-text: #0f5f49;
+  --color-success-soft: #e4f5ef;
+  --color-success-line: #b9e2d4;
+
+  /*
+   * Application statuses. "mark" is for bars and icons, "soft" for badge backgrounds, "ink" for badge text.
+   * Any two marks stay distinguishable with red-green or blue-yellow colour blindness (OKLab difference of 10 or more).
+   */
+  --status-applied-mark: #1457ab;
+  --status-applied-soft: #e9f1fb;
+  --status-applied-ink: #12478a;
+  --status-assessment-mark: #8d5af0;
+  --status-assessment-soft: #f2edfe;
+  --status-assessment-ink: #5b32b5;
+  --status-interview-mark: #c36d19;
+  --status-interview-soft: #fdf1e3;
+  --status-interview-ink: #874708;
+  --status-offered-mark: #1f9474;
+  --status-offered-soft: #e4f5ef;
+  --status-offered-ink: #0f5f49;
+  --status-rejected-mark: #a3114a;
+  --status-rejected-soft: #fceaf0;
+  --status-rejected-ink: #8c0f40;
+
+  /* ---------- Typography ---------- */
+  --font-sans: 'Schibsted Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.375rem;
+  --text-display: clamp(2rem, 3.4vw, 3rem);
+  --leading-tight: 1.2;
+  --leading-snug: 1.35;
+  --leading-normal: 1.55;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --tracking-tight: -0.015em;
+
+  /* ---------- Spacing: steps of 4px ---------- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* ---------- Shape ---------- */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.4375rem;
+  --radius-lg: 0.625rem;
+  --radius-full: 999px;
+  --border: 1px solid var(--color-line);
+  --border-control: 1px solid var(--color-line-strong);
+  --shadow-overlay: 0 12px 32px rgb(20 31 61 / 0.16), 0 2px 6px rgb(20 31 61 / 0.08);
+
+  /* ---------- Focus ---------- */
+  --focus-width: 2px;
+  --focus-offset: 2px;
+  --focus-color: var(--indigo-600);
+  --focus-color-inverse: var(--gold-400);
+
+  /* ---------- Sizes ---------- */
+  --control-height: 2.5rem;
+  --control-height-small: 2.125rem;
+  --touch-target: 2.75rem;
+  --sidebar-width: 15.5rem;
+  --topbar-height: 4rem;
+  --topbar-height-compact: 3.5rem;
+  --page-width: 76rem;
+  --page-width-narrow: 60rem;
+  --page-gutter: clamp(1.5rem, 3vw, 2.5rem);
+
+  /* ---------- Motion ---------- */
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-spin: 0.7s;
+  --duration-pulse: 1.4s;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* ---------- Layers ---------- */
+  --layer-topbar: 10;
+  --layer-popover: 20;
+  --layer-drawer: 30;
+  --layer-dialog: 40;
+  --layer-skip-link: 50;
+}

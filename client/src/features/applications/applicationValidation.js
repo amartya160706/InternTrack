@@ -11,13 +11,18 @@ export const applicationFormSchema = z.object({
   jobUrl: z.string().trim().max(2048, 'URL is too long.').refine((value) => {
     if (!value) return true;
     try { return ['http:', 'https:'].includes(new URL(value).protocol); } catch { return false; }
-  }, 'Enter a valid HTTP or HTTPS URL.'),
+  }, 'Enter a full link that starts with https:// or http://.'),
   notes: z.string().max(10000, 'Notes are too long.'),
 });
 
 export function todayInputValue() {
   const now = new Date();
   return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
+/** A new application starts as "Applied" today. */
+export function emptyApplicationValues() {
+  return { companyName: '', role: '', jobDescription: '', status: 'Applied', applicationDate: todayInputValue(), jobUrl: '', notes: '' };
 }
 
 export function applicationToFormValues(application) {

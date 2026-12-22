@@ -1,83 +1,127 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarDays, ExternalLink, FileText, History, Pencil, StickyNote, Trash2 } from 'lucide-react';
+import { ExternalLink, Pencil, Trash2 } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import api from '../lib/api.js';
-import { formatApplicationDate, formatDate, getErrorMessage } from '../lib/format.js';
-import ConfirmDialog from '../components/common/ConfirmDialog.jsx';
-import LoadingState from '../components/common/LoadingState.jsx';
-import StatusBadge from '../components/common/StatusBadge.jsx';
 import { APPLICATION_STATUSES } from '../lib/constants.js';
+import { applicationDay, formatApplicationDate, formatDate, formatDaysAgo, getErrorMessage } from '../lib/format.js';
+import Alert from '../components/common/Alert.jsx';
+import BackLink from '../components/common/BackLink.jsx';
+import LoadingState from '../components/common/LoadingState.jsx';
+import Monogram from '../components/common/Monogram.jsx';
+import SelectInput from '../components/common/SelectInput.jsx';
+import StatusBadge from '../components/common/StatusBadge.jsx';
+import DeleteApplicationDialog from '../features/applications/DeleteApplicationDialog.jsx';
+import StageTrack from '../features/applications/StageTrack.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
+import useListPath from '../hooks/useListPath.js';
+import useRouteNotice from '../hooks/useRouteNotice.js';
+
+function Fact({ label, children }) {
+  return <div><dt>{label}</dt><dd>{children}</dd></div>;
+}
+
+function LongText({ id, title, text, empty }) {
+  return (
+    <section className="card detail-text" aria-labelledby={id}>
+      <h2 id={id}>{title}</h2>
+      {text ? <p>{text}</p> : <p className="detail-empty">{empty}</p>}
+    </section>
+  );
+}
 
 export default function ApplicationDetailsPage() {
   const { id } = useParams();
-  const [application, setApplication] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [confirming, setConfirming] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [statusBusy, setStatusBusy] = useState(false);
-  const [notice, setNotice] = useState('');
-  const location = useLocation();
   const navigate = useNavigate();
+  const listPath = useListPath();
+  const [application, setApplication] = useState(null);
+  const [loadError, setLoadError] = useState('');
+  const [statusBusy, setStatusBusy] = useState(false);
+  const [statusError, setStatusError] = useState('');
+  const [confirming, setConfirming] = useState(false);
+  const [notice, setNotice] = useRouteNotice();
   useDocumentTitle(application ? `${application.companyName} · ${application.role}` : 'Application details');
-
-  useEffect(() => {
-    if (location.state?.notice) {
-      setNotice(location.state.notice);
-      navigate(location.pathname, { replace: true, state: null });
-    }
-  }, [location.pathname, location.state, navigate]);
 
   useEffect(() => {
     const controller = new AbortController();
     api.get(`/applications/${id}`, { signal: controller.signal })
       .then(({ data }) => setApplication(data.application))
-      .catch((requestError) => { if (requestError.code !== 'ERR_CANCELED') setError(getErrorMessage(requestError, 'Could not load this application.')); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+      .catch((requestError) => { if (requestError.code !== 'ERR_CANCELED') setLoadError(getErrorMessage(requestError, 'Could not load this application.')); });
     return () => controller.abort();
   }, [id]);
 
-  // Moving an application along (Applied -> Interview -> Offered) is the most common edit, so it gets a one-step control.
+  // Moving an application along (Applied, Interview, Offered) is the most common edit, so it takes one step here.
   async function changeStatus(event) {
-    const nextStatus = event.target.value;
-    if (nextStatus === application.status) return;
+    const status = event.target.value;
     setStatusBusy(true);
-    setError('');
+    setStatusError('');
+    setNotice('');
     try {
-      const { data } = await api.patch(`/applications/${id}`, { status: nextStatus });
+      const { data } = await api.patch(`/applications/${id}`, { status });
       setApplication(data.application);
-      setNotice(`Status updated to ${nextStatus}.`);
+      setNotice(`Status updated to ${status}.`);
     } catch (requestError) {
-      setError(getErrorMessage(requestError, 'Could not update the status.'));
+      setStatusError(getErrorMessage(requestError, 'Could not update the status.'));
     } finally {
       setStatusBusy(false);
     }
   }
 
-  async function removeApplication() {
-    setBusy(true);
-    setError('');
-    try {
-      await api.delete(`/applications/${id}`);
-      navigate('/applications', { replace: true, state: { notice: `${application.companyName} application deleted.` } });
-    } catch (requestError) {
-      setError(getErrorMessage(requestError, 'Could not delete this application.'));
-      setConfirming(false);
-    } finally {
-      setBusy(false);
-    }
-  }
+  const back = <BackLink to={listPath}>Back to applications</BackLink>;
+  if (loadError) return <>{back}<Alert tone="error">{loadError}</Alert></>;
+  if (!application) return <>{back}<LoadingState label="Loading application details…" /></>;
 
-  if (loading) return <div className="page-content"><LoadingState label="Loading application details…" /></div>;
-  if (error && !application) return <div className="page-content"><div className="form-alert" role="alert">{error}</div><Link className="button button-quiet" to="/applications"><ArrowLeft size={16} /> Back to applications</Link></div>;
-
-  return <div className="page-content detail-page-content">
-    {notice && <div className="success-alert" role="status">{notice}<button type="button" aria-label="Dismiss notification" onClick={() => setNotice('')}>×</button></div>}
-    {error && <div className="form-alert" role="alert">{error}</div>}
-    <Link className="back-link" to="/applications"><ArrowLeft size={16} /> All applications</Link>
-    <section className="surface-card detail-hero"><div className="detail-company-icon">{application.companyName?.slice(0, 1)?.toUpperCase()}</div><div className="detail-title"><p className="welcome-eyebrow">APPLICATION</p><h2>{application.companyName}</h2><p>{application.role}</p><div className="detail-meta"><StatusBadge status={application.status} /><span><CalendarDays size={15} /> Applied {formatApplicationDate(application.applicationDate)}</span></div></div><div className="detail-actions"><label className="status-update"><span className="sr-only">Update status</span><select value={application.status} onChange={changeStatus} disabled={statusBusy} title="Update status">{APPLICATION_STATUSES.map((status) => <option key={status}>{status}</option>)}</select></label><Link className="button button-quiet" to={`/applications/${id}/edit`}><Pencil size={16} /> Edit</Link><button className="button button-danger-quiet" type="button" onClick={() => setConfirming(true)}><Trash2 size={16} /> Delete</button></div></section>
-    <div className="detail-grid"><section className="surface-card detail-section"><div className="detail-section-heading"><FileText size={17} /><h3>Job description</h3></div>{application.jobDescription ? <p className="detail-copy">{application.jobDescription}</p> : <p className="detail-muted">No description added.</p>}</section><section className="surface-card detail-section"><div className="detail-section-heading"><StickyNote size={17} /><h3>Notes</h3></div>{application.notes ? <p className="detail-copy">{application.notes}</p> : <p className="detail-muted">No notes yet.</p>}</section><section className="surface-card detail-section"><div className="detail-section-heading"><ExternalLink size={17} /><h3>Job posting</h3></div>{application.jobUrl ? <a className="job-link" href={application.jobUrl} target="_blank" rel="noreferrer noopener">Open job posting <ExternalLink size={15} /></a> : <p className="detail-muted">No job URL added.</p>}</section><section className="surface-card detail-section detail-timestamps"><div className="detail-section-heading"><History size={17} /><h3>Record</h3></div><div className="detail-timestamp-rows"><div><span>Created</span><strong>{formatDate(application.createdAt)}</strong></div><div><span>Last updated</span><strong>{formatDate(application.updatedAt)}</strong></div></div></section></div>
-    {confirming && <ConfirmDialog title="Delete this application?" message={`This will permanently remove the ${application.role} application at ${application.companyName}.`} busy={busy} onCancel={() => setConfirming(false)} onConfirm={removeApplication} />}
-  </div>;
+  const { companyName, role, status, applicationDate, jobDescription, notes, jobUrl, createdAt, updatedAt } = application;
+  return (
+    <>
+      {back}
+      <header className="detail-header">
+        <Monogram name={companyName} large />
+        <div className="detail-heading">
+          <h1>{companyName}</h1>
+          <p>{role}</p>
+        </div>
+        <div className="detail-actions">
+          <Link className="button button-secondary" to={`/applications/${id}/edit`} state={{ list: listPath }}><Pencil size={16} aria-hidden="true" />Edit</Link>
+          <button className="button button-danger-quiet" type="button" onClick={() => setConfirming(true)}><Trash2 size={16} aria-hidden="true" />Delete</button>
+        </div>
+      </header>
+      {notice && <Alert tone="success" className="page-alert" onDismiss={() => setNotice('')}>{notice}</Alert>}
+      <section className="card detail-progress" aria-labelledby="progress-title">
+        <div className="detail-status">
+          <h2 id="progress-title">Status</h2>
+          <StatusBadge status={status} />
+          <label className="filter">
+            <span>Change to</span>
+            <SelectInput aria-label="Update status" value={status} onChange={changeStatus} disabled={statusBusy}>
+              {APPLICATION_STATUSES.map((item) => <option key={item}>{item}</option>)}
+            </SelectInput>
+          </label>
+        </div>
+        {statusError && <Alert tone="error">{statusError}</Alert>}
+        <StageTrack status={status} />
+      </section>
+      <div className="detail-grid">
+        <section className="card detail-facts" aria-labelledby="facts-title">
+          <h2 id="facts-title">Key facts</h2>
+          <dl>
+            <Fact label="Applied on">{formatApplicationDate(applicationDate)}<span className="date-age">{formatDaysAgo(applicationDay(applicationDate))}</span></Fact>
+            <Fact label="Last updated">{formatDate(updatedAt)}<span className="date-age">{formatDaysAgo(updatedAt)}</span></Fact>
+            <Fact label="Added to InternTrack">{formatDate(createdAt)}</Fact>
+            <Fact label="Job posting">{jobUrl ? <a className="link detail-link" href={jobUrl} target="_blank" rel="noreferrer noopener">Open posting<ExternalLink size={14} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span></a> : 'No link saved'}</Fact>
+          </dl>
+        </section>
+        <div className="detail-main">
+          <LongText id="notes-title" title="Notes" text={notes} empty="No notes yet. Edit this application to add some." />
+          <LongText id="description-title" title="Job description" text={jobDescription} empty="No description saved." />
+        </div>
+      </div>
+      {confirming && (
+        <DeleteApplicationDialog
+          application={application}
+          onCancel={() => setConfirming(false)}
+          onDeleted={() => navigate(listPath, { replace: true, state: { notice: `${companyName} application deleted.` } })}
+        />
+      )}
+    </>
+  );
 }

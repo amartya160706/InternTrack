@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import ConfirmDialog from './ConfirmDialog.jsx';
 
 function Harness(props) {
-  return <><button type="button">Open dialog</button><ConfirmDialog title="Delete this application?" message="This cannot be undone." onConfirm={vi.fn()} onCancel={vi.fn()} {...props} /></>;
+  return <><button type="button">Open dialog</button><ConfirmDialog title="Delete this application?" message="This cannot be undone." confirmLabel="Delete application" busyLabel="Deleting…" onConfirm={vi.fn()} onCancel={vi.fn()} {...props} /></>;
 }
 
 describe('ConfirmDialog', () => {
@@ -43,6 +43,13 @@ describe('ConfirmDialog', () => {
     expect(onCancel).not.toHaveBeenCalled();
     fireEvent.mouseDown(screen.getByRole('presentation'));
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a failure inside the dialog and leaves both choices available', () => {
+    render(<Harness error="Could not delete this application." />);
+    expect(within(screen.getByRole('alertdialog')).getByRole('alert')).toHaveTextContent('Could not delete this application.');
+    expect(screen.getByRole('button', { name: 'Delete application' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
   });
 
   it('returns focus to the control that opened it', () => {

@@ -33,6 +33,7 @@ describe('RecentApplications', () => {
   it('offers to add a first application when there are none', () => {
     renderList([]);
     expect(screen.getByText('No applications yet')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Add one' })).toHaveAttribute('href', '/applications/new');
+    expect(screen.getByRole('link', { name: 'Add your first application' })).toHaveAttribute('href', '/applications/new');
+    expect(screen.queryByRole('link', { name: 'View all' })).not.toBeInTheDocument();
   });
 });
