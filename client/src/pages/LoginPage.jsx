@@ -6,7 +6,9 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import api from '../lib/api.js';
 import { getErrorMessage } from '../lib/format.js';
 import AuthPageShell from '../features/auth/AuthPageShell.jsx';
+import FieldError from '../components/common/FieldError.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
+import { fieldErrorProps } from '../lib/forms.js';
 import { useAuth } from '../features/auth/AuthContext.jsx';
 import { loginSchema } from '../features/auth/validation.js';
 
@@ -42,12 +44,12 @@ export default function LoginPage() {
       <form className="auth-form" onSubmit={handleSubmit(onSubmit)} noValidate>
         {apiError && <div className="form-alert" role="alert">{apiError}</div>}
         <label className="field-label" htmlFor="login-email">Email address</label>
-        <div className="input-wrap"><Mail size={17} /><input id="login-email" type="email" autoComplete="email" placeholder="you@example.com" aria-invalid={Boolean(errors.email)} {...register('email')} /></div>
-        {errors.email && <p className="field-error">{errors.email.message}</p>}
+        <div className="input-wrap"><Mail size={17} /><input id="login-email" type="email" autoComplete="email" placeholder="you@example.com" required {...fieldErrorProps('login-email', errors.email)} {...register('email')} /></div>
+        <FieldError fieldId="login-email">{errors.email?.message}</FieldError>
 
         <label className="field-label" htmlFor="login-password">Password</label>
-        <div className="input-wrap"><LockKeyhole size={17} /><input id="login-password" type={visible ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" aria-invalid={Boolean(errors.password)} {...register('password')} /><button className="input-action" type="button" aria-label={visible ? 'Hide password' : 'Show password'} onClick={() => setVisible((current) => !current)}>{visible ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
-        {errors.password && <p className="field-error">{errors.password.message}</p>}
+        <div className="input-wrap"><LockKeyhole size={17} /><input id="login-password" type={visible ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" required {...fieldErrorProps('login-password', errors.password)} {...register('password')} /><button className="input-action" type="button" aria-label={visible ? 'Hide password' : 'Show password'} onClick={() => setVisible((current) => !current)}>{visible ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
+        <FieldError fieldId="login-password">{errors.password?.message}</FieldError>
         <button className="button button-primary auth-submit" type="submit" disabled={busy}>{busy ? <><span className="spinner spinner-light" /> Signing in…</> : 'Sign in'}</button>
       </form>
     </AuthPageShell>
