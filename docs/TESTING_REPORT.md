@@ -12,7 +12,7 @@ Everything in this report comes from commands that were actually run. Numbers ar
 | Repeatability | Both suites run three times in a row | Identical results each time |
 | Real MongoDB (in memory) | part of the server suite | 75 integration tests passed |
 | MongoDB Atlas | guarded round trip with the real API code | 16 of 16 checks passed ([section 5](#5-mongodb-verification)) |
-| Fresh clone, built like Render and Vercel | `git archive`, `npm ci --omit=dev`, production start | Passed ([section 6](#6-deployment-simulation-from-a-fresh-clone)) |
+| Fresh clone | built like Render and Vercel, and started by following the README | Passed ([section 6](#6-fresh-clone-checks)) |
 | Accessibility scan (axe-core) | scripted browser scan of 17 screens | **0 violations** after fixes ([section 7](#7-browser-level-checks)) |
 
 ## 2. Environment
@@ -105,6 +105,8 @@ Test Files  11 passed (11)
 | Functions | **80.79 %** (122 of 151) |
 | Lines | **94.38 %** (336 of 356) |
 
+Without a `client/.env` file the branch figure is 80 % (260 of 325), because the built-in default for the API address is then used and counts as one more covered branch.
+
 The weakest files are `ApplicationTable.jsx` (75 % of statements) and `App.jsx` (77 %, lazy-loaded pages). How things look, including the chart, is checked in a real browser instead, because jsdom does not draw anything. `main.jsx` is excluded.
 
 ## 5. MongoDB verification
@@ -137,7 +139,9 @@ Three different checks, each answering a different question.
 
 One thing did not go as planned, and it is worth recording. The final step, `dropDatabase`, was **refused by Atlas** because the database user does not have that privilege (which is sensible least privilege for an app user). The script therefore left the throwaway database behind. It was cleaned up straight afterwards by dropping its two collections with a second guarded script (the name was hard-coded and checked), which leaves an empty database that MongoDB removes. A repeat of the read-only check confirmed that `interntrack_dev` was unchanged. No document in `interntrack_dev` was read or modified at any point.
 
-## 6. Deployment simulation from a fresh clone
+## 6. Fresh-clone checks
+
+### Deployment simulation
 
 On 2026-12-22 the committed files were exported with `git archive` to an empty folder, so that nothing from the working directory could leak in:
 
@@ -152,6 +156,18 @@ On 2026-12-22 the committed files were exported with `git archive` to an empty f
 | `npm install` then `npm run build` inside `client/` with `VITE_API_URL` set (the Vercel build) | Succeeded, and the API URL was compiled in |
 
 This is a simulation, not a deployment. **The app has not been deployed to Render or Vercel as part of this report.**
+
+### The way a reviewer would start it
+
+On 2026-12-23 commit `a492a23` was cloned to an empty folder, and the steps in the README were followed with a throwaway local database and spare ports:
+
+| Step | Result |
+| --- | --- |
+| `npm ci` | Succeeded, 0 known vulnerabilities |
+| Server tests, client tests | 137 passed, 59 passed |
+| `npm run build` | Succeeded |
+| `.env` files created from the examples, then both development servers | Started, with `"database": "connected"` |
+| Scripted walk-through in Chromium: protected page, register, add, reload, change status, search with and without a match, delete, log out | 9 of 9 checks passed, no errors in the browser console |
 
 ## 7. Browser-level checks
 
