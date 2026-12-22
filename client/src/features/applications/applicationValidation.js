@@ -1,11 +1,12 @@
 import { z } from 'zod';
 import { applicationDateInputValue } from '../../lib/format.js';
+import { APPLICATION_STATUSES } from '../../lib/constants.js';
 
 export const applicationFormSchema = z.object({
   companyName: z.string().trim().min(1, 'Enter the company name.').max(160, 'Company name must be 160 characters or fewer.'),
   role: z.string().trim().min(1, 'Enter the position or role.').max(160, 'Role must be 160 characters or fewer.'),
   jobDescription: z.string().max(20000, 'Job description is too long.'),
-  status: z.enum(['Applied', 'Assessment', 'Interview', 'Offered', 'Rejected']),
+  status: z.enum(APPLICATION_STATUSES),
   applicationDate: z.string().min(1, 'Choose the application date.').refine((value) => !Number.isNaN(new Date(value).valueOf()), 'Enter a valid date.'),
   jobUrl: z.string().trim().max(2048, 'URL is too long.').refine((value) => {
     if (!value) return true;

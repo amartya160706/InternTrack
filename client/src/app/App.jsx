@@ -4,6 +4,7 @@ import { AuthProvider } from '../features/auth/AuthContext.jsx';
 import ProtectedRoute from '../features/auth/ProtectedRoute.jsx';
 import AppLayout from '../components/layout/AppLayout.jsx';
 import LoadingState from '../components/common/LoadingState.jsx';
+import NotFoundPage from '../pages/NotFoundPage.jsx';
 
 const DashboardPage = lazy(() => import('../pages/DashboardPage.jsx'));
 const ApplicationsPage = lazy(() => import('../pages/ApplicationsPage.jsx'));
@@ -11,10 +12,6 @@ const ApplicationFormPage = lazy(() => import('../pages/ApplicationFormPage.jsx'
 const ApplicationDetailsPage = lazy(() => import('../pages/ApplicationDetailsPage.jsx'));
 const LoginPage = lazy(() => import('../pages/LoginPage.jsx'));
 const RegisterPage = lazy(() => import('../pages/RegisterPage.jsx'));
-
-function NotFoundPage() {
-  return <main className="page-content"><section className="surface-card empty-state"><h1>Page not found</h1><p>That page may have moved or no longer exists.</p></section></main>;
-}
 
 export default function App() {
   return (

@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { ArrowLeft, BriefcaseBusiness, CalendarDays, Link2, Save } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { applicationFormSchema, todayInputValue } from './applicationValidation.js';
+import { APPLICATION_STATUSES } from '../../lib/constants.js';
 
 const initialDefaults = {
   companyName: '', role: '', jobDescription: '', status: 'Applied',
@@ -27,7 +28,7 @@ export default function ApplicationForm({ initialValues = initialDefaults, onSub
     <div className="form-grid">
       <div className="form-field"><label className="field-label" htmlFor="application-company">Company name <span aria-hidden="true">*</span></label><input id="application-company" className="text-input" placeholder="e.g. Northstar Labs" aria-invalid={Boolean(errors.companyName)} {...register('companyName')} /><FieldError>{errors.companyName?.message}</FieldError></div>
       <div className="form-field"><label className="field-label" htmlFor="application-role">Role <span aria-hidden="true">*</span></label><input id="application-role" className="text-input" placeholder="e.g. Software Developer Intern" aria-invalid={Boolean(errors.role)} {...register('role')} /><FieldError>{errors.role?.message}</FieldError></div>
-      <div className="form-field"><label className="field-label" htmlFor="application-status">Status</label><select id="application-status" className="text-input" {...register('status')}>{['Applied', 'Assessment', 'Interview', 'Offered', 'Rejected'].map((status) => <option key={status}>{status}</option>)}</select><FieldError>{errors.status?.message}</FieldError></div>
+      <div className="form-field"><label className="field-label" htmlFor="application-status">Status</label><select id="application-status" className="text-input" {...register('status')}>{APPLICATION_STATUSES.map((status) => <option key={status}>{status}</option>)}</select><FieldError>{errors.status?.message}</FieldError></div>
       <div className="form-field"><label className="field-label" htmlFor="application-date">Application date</label><div className="input-wrap form-input-wrap"><CalendarDays size={17} /><input id="application-date" type="date" aria-invalid={Boolean(errors.applicationDate)} {...register('applicationDate')} /></div><FieldError>{errors.applicationDate?.message}</FieldError></div>
       <div className="form-field form-field-wide"><label className="field-label" htmlFor="application-url">Job URL</label><div className="input-wrap form-input-wrap"><Link2 size={17} /><input id="application-url" type="url" placeholder="https://company.com/careers/role" aria-invalid={Boolean(errors.jobUrl)} {...register('jobUrl')} /></div><FieldError>{errors.jobUrl?.message}</FieldError></div>
       <div className="form-field form-field-wide"><label className="field-label" htmlFor="application-description">Job description</label><textarea id="application-description" className="text-input text-area" rows="5" placeholder="What stands out about this opportunity?" aria-invalid={Boolean(errors.jobDescription)} {...register('jobDescription')} /><FieldError>{errors.jobDescription?.message}</FieldError></div>

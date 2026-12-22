@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { BriefcaseBusiness, ClipboardList, LayoutDashboard, LogOut, Menu, Plus, X } from 'lucide-react';
 import { useAuth } from '../../features/auth/AuthContext.jsx';
 import { initials } from '../../lib/format.js';
+import useDocumentTitle from '../../hooks/useDocumentTitle.js';
 
 const navigation = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -22,6 +23,16 @@ export default function AppLayout() {
   const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const pageTitle = routeTitle(location.pathname);
+  useDocumentTitle(pageTitle);
+
+  // Escape closes the mobile drawer, like any other overlay.
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const onKeyDown = (event) => { if (event.key === 'Escape') setMobileOpen(false); };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen]);
 
   function signOut() {
     logout();
@@ -44,6 +55,7 @@ export default function AppLayout() {
 
   return (
     <div className="app-frame">
+      <a className="skip-link" href="#main-content">Skip to main content</a>
       <div className="desktop-sidebar">{sidebar}</div>
       <div className="mobile-topbar">
         <button type="button" className="icon-button mobile-menu-button" aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'} onClick={() => setMobileOpen((open) => !open)}>{mobileOpen ? <X size={20} /> : <Menu size={20} />}</button>
@@ -51,9 +63,9 @@ export default function AppLayout() {
         <div className="avatar avatar-light">{initials(user?.name)}</div>
       </div>
       {mobileOpen && <div className="mobile-overlay" onClick={() => setMobileOpen(false)} aria-hidden="true" />}
-      <div className={`mobile-drawer${mobileOpen ? ' open' : ''}`}>{sidebar}</div>
-      <main className="main-panel">
-        <header className="content-topbar"><div><p className="breadcrumb">YOUR WORKSPACE</p><h1>{routeTitle(location.pathname)}</h1></div><NavLink to="/applications/new" className="button button-primary header-add"><Plus size={17} /> New application</NavLink></header>
+      <div className={`mobile-drawer${mobileOpen ? ' open' : ''}`} aria-hidden={!mobileOpen} {...(mobileOpen ? {} : { inert: '' })}>{sidebar}</div>
+      <main className="main-panel" id="main-content" tabIndex={-1}>
+        <header className="content-topbar"><div><p className="breadcrumb">YOUR WORKSPACE</p><h1>{pageTitle}</h1></div></header>
         <Outlet />
       </main>
     </div>

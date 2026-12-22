@@ -6,10 +6,12 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import api from '../lib/api.js';
 import { getErrorMessage } from '../lib/format.js';
 import AuthPageShell from '../features/auth/AuthPageShell.jsx';
+import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import { useAuth } from '../features/auth/AuthContext.jsx';
 import { loginSchema } from '../features/auth/validation.js';
 
 export default function LoginPage() {
+  useDocumentTitle('Sign in');
   const [visible, setVisible] = useState(false);
   const [apiError, setApiError] = useState('');
   const [busy, setBusy] = useState(false);
