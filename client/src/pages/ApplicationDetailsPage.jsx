@@ -1,0 +1,62 @@
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, CalendarDays, ExternalLink, FileText, Pencil, StickyNote, Trash2 } from 'lucide-react';
+import api from '../lib/api.js';
+import { formatDate, getErrorMessage } from '../lib/format.js';
+import ConfirmDialog from '../components/common/ConfirmDialog.jsx';
+import LoadingState from '../components/common/LoadingState.jsx';
+import StatusBadge from '../components/common/StatusBadge.jsx';
+
+export default function ApplicationDetailsPage() {
+  const { id } = useParams();
+  const [application, setApplication] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (location.state?.notice) {
+      setNotice(location.state.notice);
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location.pathname, location.state, navigate]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api.get(`/applications/${id}`, { signal: controller.signal })
+      .then(({ data }) => setApplication(data.application))
+      .catch((requestError) => { if (requestError.code !== 'ERR_CANCELED') setError(getErrorMessage(requestError, 'Could not load this application.')); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [id]);
+
+  async function removeApplication() {
+    setBusy(true);
+    setError('');
+    try {
+      await api.delete(`/applications/${id}`);
+      navigate('/applications', { replace: true, state: { notice: `${application.companyName} application deleted.` } });
+    } catch (requestError) {
+      setError(getErrorMessage(requestError, 'Could not delete this application.'));
+      setConfirming(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (loading) return <div className="page-content"><LoadingState label="Loading application details…" /></div>;
+  if (error && !application) return <div className="page-content"><div className="form-alert" role="alert">{error}</div><Link className="button button-quiet" to="/applications"><ArrowLeft size={16} /> Back to applications</Link></div>;
+
+  return <div className="page-content detail-page-content">
+    {notice && <div className="success-alert" role="status">{notice}<button type="button" aria-label="Dismiss notification" onClick={() => setNotice('')}>×</button></div>}
+    {error && <div className="form-alert" role="alert">{error}</div>}
+    <Link className="back-link" to="/applications"><ArrowLeft size={16} /> All applications</Link>
+    <section className="surface-card detail-hero"><div className="detail-company-icon">{application.companyName?.slice(0, 1)?.toUpperCase()}</div><div className="detail-title"><p className="welcome-eyebrow">APPLICATION</p><h2>{application.companyName}</h2><p>{application.role}</p><div className="detail-meta"><StatusBadge status={application.status} /><span><CalendarDays size={15} /> Applied {formatDate(application.applicationDate)}</span></div></div><div className="detail-actions"><Link className="button button-quiet" to={`/applications/${id}/edit`}><Pencil size={16} /> Edit</Link><button className="button button-danger-quiet" type="button" onClick={() => setConfirming(true)}><Trash2 size={16} /> Delete</button></div></section>
+    <div className="detail-grid"><section className="surface-card detail-section"><div className="detail-section-heading"><FileText size={17} /><h3>Job description</h3></div>{application.jobDescription ? <p className="detail-copy">{application.jobDescription}</p> : <p className="detail-muted">No description added.</p>}</section><section className="surface-card detail-section"><div className="detail-section-heading"><StickyNote size={17} /><h3>Notes</h3></div>{application.notes ? <p className="detail-copy">{application.notes}</p> : <p className="detail-muted">No notes yet.</p>}</section><section className="surface-card detail-section"><div className="detail-section-heading"><ExternalLink size={17} /><h3>Job posting</h3></div>{application.jobUrl ? <a className="job-link" href={application.jobUrl} target="_blank" rel="noreferrer noopener">Open job posting <ExternalLink size={15} /></a> : <p className="detail-muted">No job URL added.</p>}</section><section className="surface-card detail-section detail-timestamps"><div><span>Created</span><strong>{formatDate(application.createdAt)}</strong></div><div><span>Last updated</span><strong>{formatDate(application.updatedAt)}</strong></div></section></div>
+    {confirming && <ConfirmDialog title="Delete this application?" message={`This will permanently remove the ${application.role} application at ${application.companyName}.`} busy={busy} onCancel={() => setConfirming(false)} onConfirm={removeApplication} />}
+  </div>;
+}
